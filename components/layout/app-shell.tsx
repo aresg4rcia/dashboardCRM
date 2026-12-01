@@ -1,34 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  Activity,
-  ChevronRight,
-  LayoutDashboard,
-  Menu,
-  X,
-} from "lucide-react";
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    label: "Ringkasan Eksekutif",
-    href: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    label: "Operasional",
-    href: "/operasional",
-    icon: Activity,
-  },
-];
+import { usePathname, useSearchParams } from "next/navigation";
+import { Menu, X } from "lucide-react";
+import { DrilldownBreadcrumb } from "@/components/layout/drilldown-breadcrumb";
+import { NAV_ITEMS } from "@/components/layout/nav-items";
+import { CommandPalette } from "@/components/layout/command-palette";
+import { GuideTour, ReplayTourButton } from "@/components/layout/guide-tour";
+import { PrintButton } from "@/components/layout/print-button";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 function getBreadcrumbLabel(pathname: string): string {
   const matched = NAV_ITEMS.find((item) => item.href === pathname);
@@ -41,24 +23,31 @@ function getBreadcrumbLabel(pathname: string): string {
   return "Halaman";
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function NavLinksList({
+  compactOnTablet,
+  onNavigate,
+}: {
+  compactOnTablet: boolean;
+  onNavigate: () => void;
+}) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const currentLabel = getBreadcrumbLabel(pathname);
+  const searchParams = useSearchParams();
+  const qs = searchParams.toString();
 
-  const renderNavLinks = (compactOnTablet: boolean) => (
+  return (
     <nav aria-label="Navigasi utama" className="flex flex-col gap-1 px-3 py-4">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href;
+        const hrefWithParams = qs ? `${item.href}?${qs}` : item.href;
 
         return (
           <Link
             key={item.href}
-            href={item.href}
+            href={hrefWithParams}
             title={item.label}
             aria-current={isActive ? "page" : undefined}
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={onNavigate}
             className={`relative flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium transition-colors ${
               compactOnTablet ? "md:justify-center lg:justify-start" : ""
             } ${
@@ -85,6 +74,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         );
       })}
     </nav>
+  );
+}
+
+export function AppShell({
+  children,
+  topbarRight,
+  topbarNotifications,
+}: {
+  children: React.ReactNode;
+  topbarRight?: ReactNode;
+  topbarNotifications?: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const currentLabel = getBreadcrumbLabel(pathname);
+
+  const renderNavLinks = (compactOnTablet: boolean) => (
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-2 px-3 py-4">
+          <div className="h-9 rounded-control bg-surface-muted" />
+          <div className="h-9 rounded-control bg-surface-muted" />
+        </div>
+      }
+    >
+      <NavLinksList
+        compactOnTablet={compactOnTablet}
+        onNavigate={() => setMobileMenuOpen(false)}
+      />
+    </Suspense>
   );
 
   return (
@@ -150,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-surface px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -161,31 +180,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-4 w-4" />
             </button>
 
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="hidden text-ink-muted sm:inline">CRM BI</span>
-              <ChevronRight
-                aria-hidden="true"
-                className="hidden h-4 w-4 shrink-0 text-ink-muted sm:inline"
-              />
-              <span className="truncate font-semibold text-ink">
-                {currentLabel}
-              </span>
-            </nav>
+            <Suspense
+              fallback={
+                <span className="truncate text-sm font-semibold text-ink">
+                  {currentLabel}
+                </span>
+              }
+            >
+              <DrilldownBreadcrumb pageLabel={currentLabel} />
+            </Suspense>
           </div>
 
-          {/* Slot kosong untuk filter global nanti */}
+          {/* Aksi topbar: pencarian cepat, tema, dan ekspor Ringkasan */}
+          <div className="flex items-center gap-1.5">
+            {topbarNotifications}
+            <CommandPalette />
+            <ThemeToggle />
+            <ReplayTourButton />
+            {pathname === "/" && <PrintButton />}
+          </div>
+
+          {/* Slot filter global */}
           <div
             id="global-filter-slot"
+            data-tour="filter"
             aria-label="Slot filter global"
-            className="flex items-center gap-2"
-          />
+            className="flex flex-wrap items-center gap-2"
+          >
+            {topbarRight}
+          </div>
         </header>
 
         {/* Area Konten dengan lebar maksimum & grid 12 kolom */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="grid grid-cols-12 gap-4 lg:gap-6">{children}</div>
         </main>
+        <SiteFooter />
       </div>
+      <GuideTour />
     </div>
   );
 }

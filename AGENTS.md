@@ -11,6 +11,7 @@ Next.js App Router, TypeScript strict, Tailwind CSS, Recharts, lucide-react, @su
 - Menulis data: hanya lewat Server Action yang memakai SUPABASE_SECRET_KEY. Key itu tidak boleh berawalan NEXT_PUBLIC dan tidak boleh masuk kode client.
 - Jangan membuka, mencetak, atau meng-commit .env.local.
 - Definisi metrik mengikuti docs/metric-dictionary.md. Kalau definisi perlu berubah, ubah dokumennya dulu.
+- Kode yang memakai new Date(), searchParams, atau data Supabase harus berjalan saat request (await connection()) dan dibungkus Suspense.
 
 ## Bahasa dan format
 - Semua teks UI memakai Bahasa Indonesia bisnis, bukan istilah teknis. Rupiah dan tanggal format id-ID (Rp1,2 jt; 30 Nov 2026).

@@ -1,0 +1,423 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Download,
+  ClipboardList,
+  AlertCircle,
+} from "lucide-react";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { CreateTaskForm } from "@/components/operational/create-task-form";
+import type { AtRiskCustomerRow } from "@/lib/data/operational";
+import { formatRupiahCompact, formatDateId } from "@/lib/format";
+
+interface AtRiskTableProps {
+  rows: AtRiskCustomerRow[];
+  totalCount: number;
+  currentPage: number;
+  pageSize: number;
+  currentSort: string;
+  currentAsc: boolean;
+  error?: string;
+}
+
+type SortKey = "risk_score" | "revenue_12m" | "last_order_at";
+
+function getRiskStatus(score: number) {
+  if (score >= 70)
+    return { tone: "danger" as const, label: `Tinggi (${score})` };
+  if (score >= 45)
+    return { tone: "warning" as const, label: `Sedang (${score})` };
+  return { tone: "healthy" as const, label: `Rendah (${score})` };
+}
+
+function SortIcon({
+  col,
+  currentSort,
+  currentAsc,
+}: {
+  col: SortKey;
+  currentSort: string;
+  currentAsc: boolean;
+}) {
+  if (currentSort !== col)
+    return <ArrowUpDown aria-hidden="true" className="h-3 w-3 opacity-40" />;
+  return currentAsc ? (
+    <ArrowUp aria-hidden="true" className="h-3 w-3" />
+  ) : (
+    <ArrowDown aria-hidden="true" className="h-3 w-3" />
+  );
+}
+
+function exportCsv(rows: AtRiskCustomerRow[]) {
+  const header = [
+    "Nama",
+    "Tier",
+    "Segmen RFM",
+    "Wilayah",
+    "Cabang",
+    "Sales Owner",
+    "Transaksi Terakhir",
+    "Revenue 12 Bln",
+    "CLV",
+    "Skor Risiko",
+    "Topik Keluhan NPS",
+  ].join(",");
+
+  const esc = (s: string | null | undefined) =>
+    `"${String(s ?? "").replace(/"/g, '""')}"`;
+
+  const lines = rows.map((r) =>
+    [
+      esc(r.customer_name),
+      esc(r.tier),
+      esc(r.rfm_segment),
+      esc(r.region_name),
+      esc(r.branch_name),
+      esc(r.sales_owner_name),
+      r.last_order_at ? formatDateId(r.last_order_at) : "-",
+      r.revenue_12m,
+      r.clv,
+      r.risk_score,
+      esc(r.nps_topic),
+    ].join(",")
+  );
+
+  const blob = new Blob([header + "\n" + lines.join("\n")], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pelanggan-at-risk-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function AtRiskTable({
+  rows,
+  totalCount,
+  currentPage,
+  pageSize,
+  currentSort,
+  currentAsc,
+  error,
+}: AtRiskTableProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [taskTarget, setTaskTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  // -------------------------------------------------------------------------
+  // Navigasi sort & paginasi via URL
+  // -------------------------------------------------------------------------
+  const navigate = useCallback(
+    (overrides: Record<string, string>) => {
+      const sp = new URLSearchParams(searchParams.toString());
+      Object.entries(overrides).forEach(([k, v]) => sp.set(k, v));
+      router.push(`${pathname}?${sp.toString()}`);
+    },
+    [router, pathname, searchParams]
+  );
+
+  function handleSort(key: SortKey) {
+    if (key === currentSort) {
+      navigate({ sort: key, asc: currentAsc ? "0" : "1", page: "1" });
+    } else {
+      navigate({ sort: key, asc: "0", page: "1" });
+    }
+  }
+
+  function handlePage(page: number) {
+    navigate({ page: String(page) });
+  }
+
+  // -------------------------------------------------------------------------
+  // Seleksi baris
+  // -------------------------------------------------------------------------
+  function toggleAll() {
+    if (selected.size === rows.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(rows.map((r) => r.customer_id)));
+    }
+  }
+
+  function toggleRow(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const selectedRows = rows.filter((r) => selected.has(r.customer_id));
+
+  // -------------------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------------------
+
+  if (error) {
+    return (
+      <div className="flex items-start gap-3 rounded-card border border-status-danger-border bg-status-danger-bg p-4">
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 h-5 w-5 shrink-0 text-status-danger"
+        />
+        <div>
+          <p className="text-sm font-semibold text-status-danger">
+            Tabel gagal dimuat
+          </p>
+          <p className="mt-1 text-xs text-ink">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-ink-muted">
+          {totalCount.toLocaleString("id-ID")} pelanggan At Risk
+          {selected.size > 0 && (
+            <span className="ml-2 font-semibold text-brand-accent">
+              · {selected.size.toLocaleString("id-ID")} dipilih
+            </span>
+          )}
+        </p>
+        <div className="flex items-center gap-2">
+          {selected.size > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedRows.length === 1 && selectedRows[0]) {
+                    setTaskTarget({
+                      id: selectedRows[0].customer_id,
+                      name: selectedRows[0].customer_name,
+                    });
+                  } else if (selectedRows.length > 1) {
+                    // Jika banyak baris terpilih, pakai yang pertama
+                    const first = selectedRows[0];
+                    if (first) {
+                      setTaskTarget({
+                        id: first.customer_id,
+                        name: `${first.customer_name} +${selectedRows.length - 1} lainnya`,
+                      });
+                    }
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-brand-accent hover:text-brand-accent"
+              >
+                <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
+                Buat Tugas
+              </button>
+              <button
+                type="button"
+                onClick={() => exportCsv(selectedRows)}
+                className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-brand-accent hover:text-brand-accent"
+              >
+                <Download aria-hidden="true" className="h-3.5 w-3.5" />
+                Ekspor CSV
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Tabel */}
+      {rows.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-1 rounded-control border border-border bg-surface-muted/40 px-4 py-10 text-center">
+          <p className="text-sm font-medium text-ink">
+            Tidak ada pelanggan At Risk yang cocok dengan filter saat ini.
+          </p>
+          <p className="text-xs text-ink-muted">
+            Kombinasi wilayah, cabang, segmen, atau kanal yang dipilih tidak memiliki pelanggan berisiko. Klik &quot;Reset semua&quot; untuk melihat daftar lengkap.
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs" role="grid" aria-label="Daftar pelanggan At Risk">
+            <thead>
+              <tr className="border-b border-border text-ink-muted">
+                <th className="py-2.5 pr-3 font-semibold">
+                  <input
+                    type="checkbox"
+                    aria-label="Pilih semua baris"
+                    checked={selected.size === rows.length && rows.length > 0}
+                    onChange={toggleAll}
+                    className="accent-brand-accent"
+                  />
+                </th>
+                <th className="py-2.5 pr-4 font-semibold">Pelanggan</th>
+                <th className="py-2.5 pr-4 font-semibold">Tier / Segmen</th>
+                <th className="py-2.5 pr-4 font-semibold">Cabang</th>
+                <th className="py-2.5 pr-4 font-semibold">Sales Owner</th>
+                <th className="py-2.5 pr-4 font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("last_order_at")}
+                    className="inline-flex items-center gap-1 hover:text-ink"
+                  >
+                    Transaksi Terakhir
+                    <SortIcon
+                      col="last_order_at"
+                      currentSort={currentSort}
+                      currentAsc={currentAsc}
+                    />
+                  </button>
+                </th>
+                <th className="py-2.5 pr-4 text-right font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("revenue_12m")}
+                    className="inline-flex items-center gap-1 hover:text-ink"
+                  >
+                    Revenue 12 Bln
+                    <SortIcon
+                      col="revenue_12m"
+                      currentSort={currentSort}
+                      currentAsc={currentAsc}
+                    />
+                  </button>
+                </th>
+                <th className="py-2.5 pr-4 text-right font-semibold">CLV</th>
+                <th className="py-2.5 pr-4 font-semibold">Keluhan NPS</th>
+                <th className="py-2.5 text-right font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("risk_score")}
+                    className="inline-flex items-center gap-1 hover:text-ink"
+                  >
+                    Risiko
+                    <SortIcon
+                      col="risk_score"
+                      currentSort={currentSort}
+                      currentAsc={currentAsc}
+                    />
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((row) => {
+                const risk = getRiskStatus(row.risk_score);
+                const isChecked = selected.has(row.customer_id);
+                return (
+                  <tr
+                    key={row.customer_id}
+                    className={`hover:bg-surface-muted/40 ${isChecked ? "bg-brand-accent/5" : ""}`}
+                    onClick={() => toggleRow(row.customer_id)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <td className="py-2.5 pr-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Pilih ${row.customer_name}`}
+                        checked={isChecked}
+                        onChange={() => toggleRow(row.customer_id)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="accent-brand-accent"
+                      />
+                    </td>
+                    <td className="py-2.5 pr-4 font-medium text-ink">
+                      {row.customer_name}
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <span className="font-medium text-ink">{row.tier}</span>
+                      {row.rfm_segment && (
+                        <>
+                          <span className="mx-1 text-ink-muted">·</span>
+                          <span className="text-ink-muted">{row.rfm_segment}</span>
+                        </>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-ink-muted">
+                      <span className="text-ink">{row.branch_name}</span>
+                      {row.region_name !== row.branch_name && (
+                        <span className="ml-1 text-ink-muted/60">
+                          ({row.region_name})
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-ink-muted">
+                      {row.sales_owner_name ?? (
+                        <span className="italic">—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 tabular-nums text-ink-muted">
+                      {row.last_order_at
+                        ? formatDateId(row.last_order_at)
+                        : "—"}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums font-medium text-ink">
+                      {formatRupiahCompact(row.revenue_12m)}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums text-ink-muted">
+                      {formatRupiahCompact(row.clv)}
+                    </td>
+                    <td className="py-2.5 pr-4 text-ink-muted">
+                      {row.nps_topic ?? <span className="italic">—</span>}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <StatusBadge status={risk.tone} label={risk.label} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Paginasi */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between border-t border-border pt-3">
+          <p className="text-xs text-ink-muted">
+            Halaman {currentPage} dari {totalPages.toLocaleString("id-ID")}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => handlePage(currentPage - 1)}
+              className="rounded-control border border-border px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-brand-accent hover:text-brand-accent disabled:pointer-events-none disabled:opacity-40"
+            >
+              Sebelumnya
+            </button>
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => handlePage(currentPage + 1)}
+              className="rounded-control border border-border px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-brand-accent hover:text-brand-accent disabled:pointer-events-none disabled:opacity-40"
+            >
+              Berikutnya
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Buat Tugas */}
+      {taskTarget && (
+        <CreateTaskForm
+          customerId={taskTarget.id}
+          customerName={taskTarget.name}
+          onClose={() => setTaskTarget(null)}
+        />
+      )}
+    </div>
+  );
+}

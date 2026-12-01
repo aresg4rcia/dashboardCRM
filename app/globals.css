@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /* Permukaan & Teks */
   --canvas: #f7f8fa;
@@ -40,6 +42,47 @@
   --radius-card: 12px;
   --radius-control: 8px;
   --shadow-card: 0 1px 2px 0 rgba(17, 24, 39, 0.04);
+  --tour-overlay: rgba(17, 24, 39, 0.45);
+}
+
+/* Mode gelap — menimpa token yang sama, jadi semua komponen & chart ikut berubah. */
+.dark {
+  color-scheme: dark;
+
+  --canvas: #0f1115;
+  --surface: #171a21;
+  --surface-muted: #232733;
+  --border: #343a49;
+  --ink: #f3f4f6;
+  --ink-muted: #aab2c0;
+
+  --brand-accent: #a78bfa;
+  --brand-accent-hover: #c4b5fd;
+  --brand-accent-soft: #2a1f45;
+  --brand-black: #000000;
+
+  --status-danger: #fca5a5;
+  --status-danger-bg: #3b1d1d;
+  --status-danger-border: #7f3535;
+
+  --status-warning: #fdba74;
+  --status-warning-bg: #3a2616;
+  --status-warning-border: #7c4a24;
+
+  --status-healthy: #86efac;
+  --status-healthy-bg: #143422;
+  --status-healthy-border: #2f6b45;
+
+  --status-opportunity: #93c5fd;
+  --status-opportunity-bg: #162a45;
+  --status-opportunity-border: #335f96;
+
+  --status-neutral: #cbd5e1;
+  --status-neutral-bg: #252b36;
+  --status-neutral-border: #475569;
+
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --tour-overlay: rgba(0, 0, 0, 0.6);
 }
 
 @theme inline {
@@ -75,6 +118,8 @@
   --color-status-neutral-bg: var(--status-neutral-bg);
   --color-status-neutral-border: var(--status-neutral-border);
 
+  --color-tour-overlay: var(--tour-overlay);
+
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: var(--radius-card);
@@ -87,4 +132,58 @@ body {
   background-color: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
+}
+
+/* Cetak laporan Ringkasan Eksekutif */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  :root,
+  .dark {
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --surface-muted: #f1f3f6;
+    --border: #d1d5db;
+    --ink: #111827;
+    --ink-muted: #525b6b;
+    --shadow-card: none;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  aside,
+  header,
+  [aria-label="Slot filter global"],
+  [aria-label="Filter global dashboard"],
+  .no-print,
+  button,
+  select,
+  input[type="search"] {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .grid.grid-cols-12 {
+    display: block !important;
+  }
+
+  .rounded-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 12px;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
 }
