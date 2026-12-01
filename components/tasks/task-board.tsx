@@ -11,6 +11,7 @@ import {
   Phone,
   X,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { NewTaskButton } from "@/components/tasks/new-task-button";
 import { setTaskStatus } from "@/app/tugas/actions";
 import type { TaskOption, TaskRow } from "@/lib/data/tasks";
@@ -234,21 +235,22 @@ export function TaskBoard({
         const items = groups[key];
         return (
           <section key={key} className="flex flex-col gap-2">
-            <h2 className="text-sm font-bold text-ink">{meta?.label}</h2>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+              {meta?.label} ({items.length})
+            </h2>
             {items.length === 0 ? (
-              <p className="rounded-control border border-border bg-surface-muted/40 px-3 py-4 text-xs text-ink-muted">
+              <p className="rounded-control border border-border bg-canvas px-3 py-4 text-xs text-ink-2">
                 Tidak ada tugas di grup ini.
               </p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
                 {items.map((task) => (
                   <li
                     key={task.id}
-                    className="flex flex-col gap-2 rounded-control border border-border bg-surface p-3 sm:flex-row sm:items-start sm:justify-between"
+                    className="flex min-h-11 flex-col gap-2 px-4 py-2.5 transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={task.status === "done"}
                         disabled={isPending}
                         onChange={() =>
@@ -262,27 +264,26 @@ export function TaskBoard({
                             ? `Buka kembali tugas ${task.customer_name}`
                             : `Tandai selesai tugas ${task.customer_name}`
                         }
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-brand-accent disabled:cursor-not-allowed disabled:opacity-50"
+                        className="mt-0.5"
                       />
                       <div className="min-w-0">
-                        <Link
-                          href={`/pelanggan?customer=${task.customer_id}`}
-                          className="text-sm font-semibold text-brand-accent hover:underline"
-                        >
-                          {task.customer_name}
-                        </Link>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                          <span className="inline-flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <Link
+                            href={`/pelanggan?customer=${task.customer_id}`}
+                            className="text-[13px] font-semibold text-ink hover:text-brand-accent hover:underline"
+                          >
+                            {task.customer_name}
+                          </Link>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-2">
                             <TypeIcon type={task.type} />
                             {task.type}
                           </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
+                          <span className="text-xs text-ink-3 tabular-nums">
                             {relativeDue(task)}
                           </span>
                         </div>
                         {task.note && (
-                          <p className="mt-1.5 text-xs text-ink">{task.note}</p>
+                          <p className="mt-1 text-xs text-ink-2">{task.note}</p>
                         )}
                       </div>
                     </div>

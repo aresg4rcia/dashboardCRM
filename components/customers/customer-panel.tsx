@@ -76,7 +76,7 @@ export function CustomerPanel({ profile }: CustomerPanelProps) {
         role="dialog"
         aria-modal="true"
         aria-label={`Profil pelanggan ${profile.name}`}
-        className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-border bg-surface shadow-card"
+        className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-border bg-surface-muted"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">

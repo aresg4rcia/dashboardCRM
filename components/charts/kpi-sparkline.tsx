@@ -1,7 +1,7 @@
 "use client";
 
 import { Line, LineChart } from "recharts";
-import type { StatusTone } from "@/components/ui/status-badge";
+import { usePrefersReducedMotion } from "@/components/charts/use-reduced-motion";
 
 export interface SparklinePoint {
   label: string;
@@ -10,32 +10,26 @@ export interface SparklinePoint {
 
 export interface KpiSparklineProps {
   data: SparklinePoint[];
-  status: StatusTone;
 }
 
-const STROKE_VAR_MAP: Record<StatusTone, string> = {
-  danger: "var(--status-danger)",
-  warning: "var(--status-warning)",
-  healthy: "var(--status-healthy)",
-  opportunity: "var(--status-opportunity)",
-  neutral: "var(--brand-accent)",
-};
+export function KpiSparkline({ data }: KpiSparklineProps) {
+  const reducedMotion = usePrefersReducedMotion();
 
-export function KpiSparkline({ data, status }: KpiSparklineProps) {
   if (data.length === 0) {
     return null;
   }
 
   return (
-    <div aria-hidden="true" className="h-10 w-19 shrink-0">
-      <LineChart width={76} height={40} data={data}>
+    <div aria-hidden="true" className="h-9 w-16 shrink-0">
+      <LineChart width={64} height={36} data={data}>
         <Line
           type="monotone"
           dataKey="value"
-          stroke={STROKE_VAR_MAP[status]}
-          strokeWidth={2}
+          stroke="var(--ink-3)"
+          strokeWidth={1.5}
           dot={false}
-          isAnimationActive={false}
+          isAnimationActive={!reducedMotion}
+          animationDuration={600}
         />
       </LineChart>
     </div>

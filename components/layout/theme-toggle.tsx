@@ -46,7 +46,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label="Alihkan mode gelap"
       title="Alihkan mode gelap"
-      className="no-print inline-flex h-8 w-8 items-center justify-center rounded-control border border-border bg-surface text-ink-muted transition-colors hover:border-brand-accent hover:text-brand-accent"
+      className="no-print inline-flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-ink-2 transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
     >
       <Moon aria-hidden="true" className="block h-4 w-4 dark:hidden" />
       <Sun aria-hidden="true" className="hidden h-4 w-4 dark:block" />

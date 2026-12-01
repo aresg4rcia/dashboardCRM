@@ -225,8 +225,8 @@ export function PipelineBoard({
                   const leadId = event.dataTransfer.getData("text/plain");
                   if (leadId) handleMove(leadId, stage);
                 }}
-                className={`flex w-[260px] shrink-0 flex-col rounded-card border bg-canvas p-2.5 ${
-                  dropTarget === stage ? "border-brand-accent" : "border-border"
+                className={`flex w-[260px] shrink-0 flex-col rounded-card border bg-panel p-2.5 ${
+                  dropTarget === stage ? "border-ink" : "border-border"
                 }`}
               >
                 <div className="mb-2 border-b border-border pb-2">
@@ -270,10 +270,12 @@ export function PipelineBoard({
                             className="h-3.5 w-3.5 shrink-0 text-ink-muted"
                           />
                         </div>
-                        <p className="mt-1 text-xs text-ink">
-                          {lead.channel_name}
-                        </p>
-                        <p className="mt-0.5 text-xs text-ink-muted">
+                        <div className="mt-1.5 flex items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                            {lead.channel_name}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-ink-2">
                           {lead.owner_name}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-border pt-2">

@@ -3,11 +3,13 @@ import { AlertCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TrendPanel } from "@/components/charts/trend-panel";
+import { PipelineLeadCard } from "@/components/charts/pipeline-lead-card";
+import { CustomerRetentionCard } from "@/components/charts/customer-retention-card";
 import { RfmHeatmap } from "@/components/charts/rfm-heatmap";
 import { ChurnByRegionChart } from "@/components/charts/churn-by-region-chart";
 import { CacByChannelChart } from "@/components/charts/cac-by-channel-chart";
 import { CohortRetentionHeatmap } from "@/components/charts/cohort-retention-heatmap";
-import { KeyFindings } from "@/components/dashboard/key-findings";
+import { InsightBanner } from "@/components/dashboard/insight-banner";
 import { getAllChartsData, type CacByChannelRow } from "@/lib/data/charts";
 import {
   parseGlobalFilters,
@@ -76,7 +78,7 @@ export async function ChartSection({
 
   if (!result.ok) {
     return (
-      <Card className="col-span-12 order-4 border-status-danger-border bg-status-danger-bg">
+      <Card className="col-span-12 order-3 border-status-danger-border bg-status-danger-bg">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <AlertCircle
@@ -103,6 +105,8 @@ export async function ChartSection({
     rfm,
     cacByChannel,
     cohortRetention,
+    pipelineLead,
+    retentionByTier,
   } = result.data;
 
   const overallClvCacRatio = cacByChannel.ok
@@ -113,39 +117,84 @@ export async function ChartSection({
     cacByChannel.ok &&
     !cacRows.some((row) => row.cac > 0 || row.new_customers > 0);
 
-  // Bulan berjalan belum penuh: keluarkan dari grafik dan dari kalimat tren.
+  // Bulan berjalan belum penuh: keluarkan dari grafik.
   const currentMonth = toIsoDate(new Date()).slice(0, 7);
   const trendData = monthlyTrend.ok
     ? monthlyTrend.data.filter(
         (point) => point.month.slice(0, 7) !== currentMonth
       )
     : [];
-  const churnSpanClass = cacIsEmpty
-    ? "md:col-span-12 xl:col-span-8"
-    : "md:col-span-6 xl:col-span-4";
+
+  const pipelineEmpty =
+    pipelineLead.ok &&
+    !pipelineLead.data.byStage.some((s) => s.lead_count > 0);
+  const retentionEmpty =
+    retentionByTier.ok &&
+    !retentionByTier.data.some((d) => d.Reguler > 0 || d.Silver > 0 || d.Gold > 0);
+  const rfmEmpty = rfm.ok && rfm.data.matrix.length === 0;
+  const churnEmpty = churnByRegion.ok && churnByRegion.data.length === 0;
+  const cohortEmpty = cohortRetention.ok && cohortRetention.data.length === 0;
 
   return (
     <>
-      <KeyFindings
-        churnByRegion={churnByRegion.ok ? churnByRegion.data : []}
-        cacByChannel={cacByChannel.ok ? cacByChannel.data : []}
-        rfmSegments={rfm.ok ? rfm.data.segments : []}
-        className="order-2"
-      />
+      {churnByRegion.ok ? (
+        <InsightBanner churnByRegion={churnByRegion.data} className="order-1" />
+      ) : null}
 
-      <div className="col-span-12 order-4 grid grid-cols-12 gap-4 lg:gap-6">
-        <div data-tour="trend" className="col-span-12 xl:col-span-7">
-          {monthlyTrend.ok ? (
-            <TrendPanel data={trendData} />
+      {/* Baris 2: Chart besar "Pendapatan dari waktu ke waktu" (lebar penuh) */}
+      <div data-tour="trend" className="col-span-12 order-3">
+        {monthlyTrend.ok ? (
+          <TrendPanel data={trendData} />
+        ) : (
+          <ChartErrorCard
+            title="Pendapatan dari waktu ke waktu gagal dimuat"
+            message={monthlyTrend.error}
+          />
+        )}
+      </div>
+
+      {/* Baris 3: Pipeline lead (7 kolom) + Retensi pelanggan (5 kolom) */}
+      {!pipelineEmpty ? (
+        <div
+          className={`col-span-12 order-4 ${
+            retentionEmpty ? "xl:col-span-12" : "xl:col-span-7"
+          }`}
+        >
+          {pipelineLead.ok ? (
+            <PipelineLeadCard data={pipelineLead.data} />
           ) : (
             <ChartErrorCard
-              title="Tren Revenue & Churn gagal dimuat"
-              message={monthlyTrend.error}
+              title="Pipeline lead gagal dimuat"
+              message={pipelineLead.error}
             />
           )}
         </div>
+      ) : null}
 
-        <div className="col-span-12 xl:col-span-5">
+      {!retentionEmpty ? (
+        <div
+          className={`col-span-12 order-4 ${
+            pipelineEmpty ? "xl:col-span-12" : "xl:col-span-5"
+          }`}
+        >
+          {retentionByTier.ok ? (
+            <CustomerRetentionCard data={retentionByTier.data} />
+          ) : (
+            <ChartErrorCard
+              title="Retensi pelanggan gagal dimuat"
+              message={retentionByTier.error}
+            />
+          )}
+        </div>
+      ) : null}
+
+      {/* Baris 4: Heatmap segmen (7 kolom) + Churn per wilayah (5 kolom) */}
+      {!rfmEmpty ? (
+        <div
+          className={`col-span-12 order-5 ${
+            churnEmpty ? "xl:col-span-12" : "xl:col-span-7"
+          }`}
+        >
           {rfm.ok ? (
             <RfmHeatmap
               matrix={rfm.data.matrix}
@@ -158,8 +207,15 @@ export async function ChartSection({
             />
           )}
         </div>
+      ) : null}
 
-        <div data-tour="churn" className={`col-span-12 ${churnSpanClass}`}>
+      {!churnEmpty ? (
+        <div
+          data-tour="churn"
+          className={`col-span-12 order-5 ${
+            rfmEmpty ? "xl:col-span-12" : "xl:col-span-5"
+          }`}
+        >
           {churnByRegion.ok ? (
             <ChurnByRegionChart
               data={churnByRegion.data}
@@ -174,24 +230,11 @@ export async function ChartSection({
             />
           )}
         </div>
+      ) : null}
 
-        {!cacIsEmpty && (
-          <div className="col-span-12 md:col-span-6 xl:col-span-4">
-            {cacByChannel.ok ? (
-              <CacByChannelChart
-                data={cacRows}
-                overallClvCacRatio={overallClvCacRatio}
-              />
-            ) : (
-              <ChartErrorCard
-                title="CAC per Kanal gagal dimuat"
-                message={cacByChannel.error}
-              />
-            )}
-          </div>
-        )}
-
-        <div className="col-span-12 xl:col-span-4">
+      {/* Baris 5 kanan: Retensi cohort (8 kolom, berdampingan dengan NPS Gauge 4 kolom) */}
+      {!cohortEmpty ? (
+        <div className="col-span-12 order-6 xl:col-span-8">
           {cohortRetention.ok ? (
             <CohortRetentionHeatmap data={cohortRetention.data} />
           ) : (
@@ -201,7 +244,24 @@ export async function ChartSection({
             />
           )}
         </div>
-      </div>
+      ) : null}
+
+      {/* CAC per kanal (disembunyikan bila kosong) */}
+      {!cacIsEmpty ? (
+        <div className="col-span-12 order-7">
+          {cacByChannel.ok ? (
+            <CacByChannelChart
+              data={cacRows}
+              overallClvCacRatio={overallClvCacRatio}
+            />
+          ) : (
+            <ChartErrorCard
+              title="CAC per Kanal gagal dimuat"
+              message={cacByChannel.error}
+            />
+          )}
+        </div>
+      ) : null}
     </>
   );
 }

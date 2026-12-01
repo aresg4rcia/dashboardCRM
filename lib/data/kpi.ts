@@ -54,6 +54,10 @@ export interface ExecutiveKpiData {
     npsPoints: KpiDelta;
   };
   weeklySeries: KpiWeeklyPoint[];
+  summaryTotals: {
+    totalCustomers: number;
+    totalTransactions: number;
+  };
 }
 
 export type KpiQueryResult =
@@ -159,23 +163,30 @@ export async function getExecutiveKpis(
       commonFilters.p_branch = filters.branch;
     }
 
-    const [curRes, prevRes, seriesRes] = await Promise.all([
-      supabase.rpc("kpi_summary", {
-        p_from: from,
-        p_to: to,
-        ...commonFilters,
-      }),
-      supabase.rpc("kpi_summary", {
-        p_from: prevFrom,
-        p_to: prevTo,
-        ...commonFilters,
-      }),
-      supabase.rpc("kpi_weekly_series", {
-        p_from: from,
-        p_to: to,
-        ...commonFilters,
-      }),
-    ]);
+    const [curRes, prevRes, seriesRes, custCountRes, orderCountRes] =
+      await Promise.all([
+        supabase.rpc("kpi_summary", {
+          p_from: from,
+          p_to: to,
+          ...commonFilters,
+        }),
+        supabase.rpc("kpi_summary", {
+          p_from: prevFrom,
+          p_to: prevTo,
+          ...commonFilters,
+        }),
+        supabase.rpc("kpi_weekly_series", {
+          p_from: from,
+          p_to: to,
+          ...commonFilters,
+        }),
+        supabase.from("customers").select("id", { count: "exact", head: true }),
+        supabase
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .gte("ordered_at", `${from}T00:00:00Z`)
+          .lte("ordered_at", `${to}T23:59:59Z`),
+      ]);
 
     if (curRes.error) {
       return {
@@ -238,6 +249,10 @@ export async function getExecutiveKpis(
           npsPoints: toDelta(current.nps - previous.nps),
         },
         weeklySeries,
+        summaryTotals: {
+          totalCustomers: custCountRes.count ?? current.active_customers,
+          totalTransactions: orderCountRes.count ?? 0,
+        },
       },
     };
   } catch (err) {

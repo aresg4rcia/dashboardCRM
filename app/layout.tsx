@@ -1,21 +1,24 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { NotificationCenterServer } from "@/components/layout/notification-center-server";
 import { TopbarFiltersServer } from "@/components/layout/topbar-filters-server";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-inter",
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Dashboard CRM BI",
-  description: "Dashboard Business Intelligence CRM",
+  title: {
+    default: "CRM Analytics — Nusa Retail",
+    template: "%s — CRM Analytics",
+  },
+  description: "Dashboard Business Intelligence CRM Analytics",
 };
 
 export default function RootLayout({
@@ -24,13 +27,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${plusJakartaSans.variable} h-full antialiased`}>
+    <html lang="id" className={`${inter.variable} dark h-full antialiased`}>
       <body className="min-h-full bg-canvas text-ink font-sans">
         <AppShell
           topbarNotifications={
             <Suspense
               fallback={
-                <div className="h-8 w-8 animate-pulse rounded-control bg-surface-muted" />
+                <div className="h-9 w-9 skeleton-shimmer rounded-control" />
               }
             >
               <NotificationCenterServer />
@@ -39,7 +42,7 @@ export default function RootLayout({
           topbarRight={
             <Suspense
               fallback={
-                <div className="h-8 w-56 animate-pulse rounded-control bg-surface-muted" />
+                <div className="h-9 w-56 skeleton-shimmer rounded-control" />
               }
             >
               <TopbarFiltersServer />

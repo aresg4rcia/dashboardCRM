@@ -1,12 +1,16 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ShieldAlert } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Operasional",
+};
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActiveFilterChips } from "@/components/dashboard/active-filter-chips";
 import { TaskSummaryCards } from "@/components/operational/task-summary-cards";
-import { LeadFunnelChart } from "@/components/operational/lead-funnel-chart";
-import { ChannelConversionChart } from "@/components/operational/channel-conversion-chart";
+import { LeadsManagementCard } from "@/components/operational/leads-management-card";
 import { AtRiskTable } from "@/components/operational/at-risk-table";
 import {
   getTaskSummary,
@@ -77,53 +81,12 @@ async function PipelineSection({
   ]);
 
   return (
-    <>
-      {/* Funnel */}
-      <Card className="col-span-12 md:col-span-6 order-2">
-        {funnelResult.ok ? (
-          <LeadFunnelChart data={funnelResult.data} />
-        ) : (
-          <div className="flex items-start justify-between gap-2 rounded-control border border-status-danger-border bg-status-danger-bg p-3">
-            <div className="flex items-start gap-2">
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-status-danger"
-              />
-              <div>
-                <p className="text-xs font-semibold text-status-danger">
-                  Funnel lead gagal dimuat
-                </p>
-                <p className="mt-0.5 text-xs text-ink">{funnelResult.error}</p>
-              </div>
-            </div>
-            <StatusBadge status="danger" label="Gagal Dimuat" />
-          </div>
-        )}
-      </Card>
-
-      {/* Konversi per kanal */}
-      <Card className="col-span-12 md:col-span-6 order-3">
-        {conversionResult.ok ? (
-          <ChannelConversionChart data={conversionResult.data} />
-        ) : (
-          <div className="flex items-start justify-between gap-2 rounded-control border border-status-danger-border bg-status-danger-bg p-3">
-            <div className="flex items-start gap-2">
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-status-danger"
-              />
-              <div>
-                <p className="text-xs font-semibold text-status-danger">
-                  Konversi per kanal gagal dimuat
-                </p>
-                <p className="mt-0.5 text-xs text-ink">{conversionResult.error}</p>
-              </div>
-            </div>
-            <StatusBadge status="danger" label="Gagal Dimuat" />
-          </div>
-        )}
-      </Card>
-    </>
+    <LeadsManagementCard
+      funnel={funnelResult.ok ? funnelResult.data : []}
+      channels={conversionResult.ok ? conversionResult.data : []}
+      funnelError={funnelResult.ok ? undefined : funnelResult.error}
+      channelError={conversionResult.ok ? undefined : conversionResult.error}
+    />
   );
 }
 
@@ -178,8 +141,14 @@ async function AtRiskSection({
 
   return (
     <Card className="col-span-12 order-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-ink">
+      <div className="mb-3 flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-accent-soft text-brand-accent"
+        >
+          <ShieldAlert className="h-3.5 w-3.5" />
+        </span>
+        <h2 className="text-sm font-semibold text-ink">
           Pelanggan Berisiko — Perlu Tindakan Segera
         </h2>
       </div>
@@ -201,54 +170,42 @@ async function AtRiskSection({
 
 function CardsSkeleton() {
   return (
-    <>
-      {[0, 1, 2, 3].map((i) => (
-        <Card
-          key={i}
-          className="col-span-12 sm:col-span-6 lg:col-span-3 flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="h-3.5 w-32 animate-pulse rounded-control bg-surface-muted" />
-            <div className="h-4 w-4 animate-pulse rounded-control bg-surface-muted" />
+    <Card padding="none" className="col-span-12">
+      <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 lg:grid-cols-4 lg:divide-y-0 lg:divide-x">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex flex-col gap-3 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="h-3.5 w-32 skeleton-shimmer rounded-control" />
+              <div className="h-6 w-6 skeleton-shimmer rounded-full" />
+            </div>
+            <div className="h-8 w-16 skeleton-shimmer rounded-control" />
+            <div className="h-3 w-40 skeleton-shimmer rounded-control" />
           </div>
-          <div className="h-8 w-16 animate-pulse rounded-control bg-surface-muted" />
-          <div className="h-3 w-44 animate-pulse rounded-control bg-surface-muted" />
-        </Card>
-      ))}
-    </>
+        ))}
+      </div>
+    </Card>
   );
 }
 
 function PanelSkeleton() {
   return (
-    <>
-      <Card className="col-span-12 md:col-span-6 order-2 flex flex-col gap-3">
-        <div className="h-4 w-56 animate-pulse rounded-control bg-surface-muted" />
-        <div className="space-y-3 py-2">
-          {[88, 72, 54, 38, 26, 18].map((w, idx) => (
-            <div key={idx} className="flex items-center gap-3">
-              <div className="h-3 w-16 animate-pulse rounded-control bg-surface-muted" />
-              <div
-                className="h-6 animate-pulse rounded-control bg-surface-muted"
-                style={{ width: `${w}%` }}
-              />
-            </div>
-          ))}
-        </div>
-      </Card>
-      <Card className="col-span-12 md:col-span-6 order-3 flex flex-col gap-3">
-        <div className="h-4 w-52 animate-pulse rounded-control bg-surface-muted" />
-        <div className="flex h-48 items-end justify-around gap-4 pt-4">
-          {[65, 85, 45, 70].map((h, idx) => (
+    <Card className="col-span-12 order-2 flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <div className="h-4 w-56 skeleton-shimmer rounded-control" />
+        <div className="h-8 w-32 skeleton-shimmer rounded-control" />
+      </div>
+      <div className="space-y-3 py-2">
+        {[88, 72, 54, 38, 26, 18].map((w, idx) => (
+          <div key={idx} className="flex items-center gap-3">
+            <div className="h-3 w-16 skeleton-shimmer rounded-control" />
             <div
-              key={idx}
-              className="w-12 animate-pulse rounded-t bg-surface-muted"
-              style={{ height: `${h}%` }}
+              className="h-6 skeleton-shimmer rounded-control"
+              style={{ width: `${w}%` }}
             />
-          ))}
-        </div>
-      </Card>
-    </>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -256,15 +213,15 @@ function TableSkeleton() {
   return (
     <Card className="col-span-12 order-4 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="h-4 w-60 animate-pulse rounded-control bg-surface-muted" />
-        <div className="h-3.5 w-28 animate-pulse rounded-control bg-surface-muted" />
+        <div className="h-4 w-60 skeleton-shimmer rounded-control" />
+        <div className="h-3.5 w-28 skeleton-shimmer rounded-control" />
       </div>
       <div className="space-y-2.5">
-        <div className="h-8 w-full animate-pulse rounded-control bg-surface-muted" />
+        <div className="h-8 w-full skeleton-shimmer rounded-control" />
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
-            className="h-10 w-full animate-pulse rounded-control bg-surface-muted/70"
+            className="h-10 w-full skeleton-shimmer rounded-control"
           />
         ))}
       </div>
@@ -283,16 +240,6 @@ export default function OperasionalPage({
 }) {
   return (
     <>
-      {/* Judul halaman */}
-      <section className="col-span-12 order-1">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
-          Operasional
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Pantau tugas, pipeline lead, dan pelanggan berisiko secara real-time.
-        </p>
-      </section>
-
       {/* Filter aktif */}
       <Suspense fallback={null}>
         <ActiveFilterChips />

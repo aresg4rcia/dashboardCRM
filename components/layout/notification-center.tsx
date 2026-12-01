@@ -134,7 +134,7 @@ export function NotificationCenter({ items }: { items: NotificationItem[] }) {
         <div
           role="dialog"
           aria-labelledby="notification-title"
-          className="absolute right-0 top-10 z-50 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-card border border-border bg-surface shadow-card"
+          className="absolute right-0 top-10 z-50 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-card border border-border bg-surface-muted"
         >
           <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
             <div>

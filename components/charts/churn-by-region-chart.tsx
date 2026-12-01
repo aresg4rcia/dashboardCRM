@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, MapPin } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -16,6 +16,9 @@ import {
   YAxis,
 } from "recharts";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ChartTooltipCard } from "@/components/charts/chart-tooltip";
+import { usePrefersReducedMotion } from "@/components/charts/use-reduced-motion";
 import type { ChurnByBranchRow, ChurnByRegionRow } from "@/lib/data/charts";
 import { formatPercent, formatSignedPoints } from "@/lib/format";
 import { KPI_THRESHOLDS } from "@/lib/thresholds";
@@ -38,10 +41,7 @@ function getBarColor(churnRate: number): string {
   if (churnRate > KPI_THRESHOLDS.churnRate.warningMax) {
     return "var(--status-danger)";
   }
-  if (churnRate > KPI_THRESHOLDS.churnRate.healthyMax) {
-    return "var(--status-warning)";
-  }
-  return "var(--status-healthy)";
+  return "var(--ink-2)";
 }
 
 function buildConclusion(
@@ -69,6 +69,7 @@ export function ChurnByRegionChart({
   selectedRegion = null,
   selectedBranch = null,
 }: ChurnByRegionChartProps) {
+  const reducedMotion = usePrefersReducedMotion();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -114,16 +115,25 @@ export function ChurnByRegionChart({
 
   if (sorted.length === 0) {
     return (
-      <Card className="flex h-full flex-col justify-between">
+      <Card className="flex h-full flex-col justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-ink-muted">
-            {isBranchLevel ? `Churn Cabang (${selectedRegion})` : "Churn per Wilayah"}
-          </p>
-          <h2 className="mt-1 text-base font-semibold text-ink">{conclusion}</h2>
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-accent-soft text-brand-accent"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+            </span>
+            <p className="text-xs font-medium text-ink-muted">
+              {isBranchLevel ? `Churn Cabang (${selectedRegion})` : "Churn per Wilayah"}
+            </p>
+          </div>
+          <h2 className="mt-1.5 text-sm font-semibold text-ink">{conclusion}</h2>
         </div>
-        <p className="py-12 text-center text-sm text-ink-muted">
-          Data churn pada filter ini belum tersedia.
-        </p>
+        <EmptyState
+          title="Belum ada data churn pada filter ini"
+          hint="Perluas periode atau reset filter wilayah dan cabang di bagian atas."
+        />
       </Card>
     );
   }
@@ -132,12 +142,20 @@ export function ChurnByRegionChart({
     <Card className="flex h-full flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-ink-muted">
-            {isBranchLevel
-              ? `Churn per Cabang — ${selectedRegion}`
-              : "Churn per Wilayah (Klik bar untuk drill-down)"}
-          </p>
-          <h2 className="mt-1 text-base font-semibold text-ink">{conclusion}</h2>
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-accent-soft text-brand-accent"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+            </span>
+            <p className="text-xs font-medium text-ink-muted">
+              {isBranchLevel
+                ? `Churn per Cabang — ${selectedRegion}`
+                : "Churn per Wilayah (Klik bar untuk drill-down)"}
+            </p>
+          </div>
+          <h2 className="mt-1.5 text-sm font-semibold text-ink">{conclusion}</h2>
         </div>
       </div>
 
@@ -146,12 +164,11 @@ export function ChurnByRegionChart({
           <BarChart
             data={sorted}
             layout="vertical"
-            margin={{ top: 4, right: 44, left: 4, bottom: 4 }}
+            margin={{ top: 12, right: 48, left: 4, bottom: 4 }}
           >
             <CartesianGrid
               horizontal={false}
-              stroke="var(--border)"
-              strokeDasharray="3 3"
+              stroke="var(--grid-line)"
             />
             <XAxis
               type="number"
@@ -163,34 +180,38 @@ export function ChurnByRegionChart({
             <YAxis
               type="category"
               dataKey="name"
-              width={118}
+              width={126}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "var(--ink)", fontSize: 11 }}
             />
             <Tooltip
+              cursor={{ fill: "var(--surface-muted)", opacity: 0.5 }}
               content={({ active, payload }) => {
                 if (!active || !payload || payload.length === 0) return null;
                 const row = payload[0]?.payload as BarItem | undefined;
                 if (!row) return null;
+                const hint = !selectedRegion
+                  ? "Klik untuk lihat cabang"
+                  : selectedBranch === row.name
+                    ? "Klik untuk buka daftar pelanggan"
+                    : "Klik untuk filter cabang ini";
                 return (
-                  <div className="rounded-control border border-border bg-surface p-2.5 text-xs shadow-card">
-                    <p className="font-semibold text-ink">{row.name}</p>
-                    <p className="mt-1 text-ink tabular-nums">
-                      Churn: <strong>{formatPercent(row.churn_rate)}</strong>
-                    </p>
-                    <p className="text-ink-muted tabular-nums">
-                      Periode lalu: {formatPercent(row.prev_churn_rate)} (
-                      {formatSignedPoints(row.delta_pp)})
-                    </p>
-                    <p className="mt-1 text-[11px] font-medium text-brand-accent">
-                      {!selectedRegion
-                        ? "Klik untuk lihat cabang"
-                        : selectedBranch === row.name
-                          ? "Klik untuk buka daftar pelanggan"
-                          : "Klik untuk filter cabang ini"}
-                    </p>
-                  </div>
+                  <ChartTooltipCard
+                    title={row.name}
+                    rows={[
+                      {
+                        label: "Churn",
+                        value: formatPercent(row.churn_rate),
+                        delta: formatSignedPoints(row.delta_pp),
+                      },
+                      {
+                        label: "Periode lalu",
+                        value: formatPercent(row.prev_churn_rate),
+                      },
+                    ]}
+                    hint={hint}
+                  />
                 );
               }}
             />
@@ -198,11 +219,18 @@ export function ChurnByRegionChart({
               x={KPI_THRESHOLDS.churnRate.warningMax}
               stroke="var(--status-danger)"
               strokeDasharray="4 4"
+              label={{
+                value: `Ambang ${KPI_THRESHOLDS.churnRate.warningMax}%`,
+                position: "insideTopRight",
+                fontSize: 10,
+                fill: "var(--status-danger)",
+              }}
             />
             <Bar
               dataKey="churn_rate"
-              radius={[0, 4, 4, 0]}
-              isAnimationActive={false}
+              radius={[0, 6, 6, 0]}
+              isAnimationActive={!reducedMotion}
+              animationDuration={600}
               className="cursor-pointer"
               onClick={(entry) => {
                 const name = (entry as unknown as BarItem)?.name;

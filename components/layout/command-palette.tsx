@@ -17,7 +17,11 @@ interface PaletteItem {
   href: string;
 }
 
-export function CommandPalette() {
+export function CommandPalette({
+  variant = "topbar",
+}: {
+  variant?: "topbar" | "sidebar";
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -99,18 +103,35 @@ export function CommandPalette() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Buka pencarian cepat"
-        className="no-print inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-ink-muted transition-colors hover:border-brand-accent hover:text-brand-accent"
-      >
-        <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        <span className="hidden lg:inline">Cari…</span>
-        <kbd className="hidden rounded bg-surface-muted px-1 text-[10px] font-medium text-ink-muted sm:inline">
-          Ctrl K
-        </kbd>
-      </button>
+      {variant === "sidebar" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Buka pencarian cepat"
+          className="no-print flex h-9 w-full items-center justify-between gap-2 rounded-control border border-border bg-surface-muted/60 px-2.5 text-xs text-ink-3 transition-colors hover:border-brand-accent hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Cari cepat…</span>
+          </span>
+          <kbd className="shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-3">
+            Ctrl K
+          </kbd>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Buka pencarian cepat"
+          className="no-print inline-flex h-9 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-xs font-medium text-ink-2 transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+        >
+          <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden lg:inline">Cari…</span>
+          <kbd className="hidden rounded bg-surface-muted px-1 text-[10px] font-medium text-ink-3 sm:inline">
+            Ctrl K
+          </kbd>
+        </button>
+      )}
 
       {open && (
         <div
@@ -119,7 +140,7 @@ export function CommandPalette() {
           aria-label="Palet perintah"
           className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/40 p-4 pt-[10vh]"
         >
-          <div className="w-full max-w-lg rounded-card border border-border bg-surface shadow-card">
+          <div className="w-full max-w-lg rounded-card border border-border bg-surface-muted">
             <div className="flex items-center gap-2 border-b border-border px-4 py-3">
               <Search
                 aria-hidden="true"

@@ -1,11 +1,3 @@
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowUpRight,
-  CheckCircle2,
-  Minus,
-} from "lucide-react";
-
 export type StatusTone =
   | "danger"
   | "warning"
@@ -21,32 +13,32 @@ export interface StatusBadgeProps {
 
 const STATUS_STYLES: Record<
   StatusTone,
-  { container: string; icon: typeof CheckCircle2 }
+  { container: string; dot: string }
 > = {
   danger: {
     container:
       "bg-status-danger-bg text-status-danger border-status-danger-border",
-    icon: AlertCircle,
+    dot: "bg-status-danger",
   },
   warning: {
     container:
       "bg-status-warning-bg text-status-warning border-status-warning-border",
-    icon: AlertTriangle,
+    dot: "bg-status-warning",
   },
   healthy: {
     container:
       "bg-status-healthy-bg text-status-healthy border-status-healthy-border",
-    icon: CheckCircle2,
+    dot: "bg-status-healthy",
   },
   opportunity: {
     container:
-      "bg-status-opportunity-bg text-status-opportunity border-status-opportunity-border",
-    icon: ArrowUpRight,
+      "bg-surface-muted text-ink-2 border-border",
+    dot: "bg-ink-2",
   },
   neutral: {
     container:
-      "bg-status-neutral-bg text-status-neutral border-status-neutral-border",
-    icon: Minus,
+      "bg-surface-muted text-ink-2 border-border",
+    dot: "bg-ink-3",
   },
 };
 
@@ -55,13 +47,13 @@ export function StatusBadge({
   label,
   className = "",
 }: StatusBadgeProps) {
-  const { container, icon: Icon } = STATUS_STYLES[status];
+  const { container, dot } = STATUS_STYLES[status];
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-xs font-medium ${container} ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${container} ${className}`.trim()}
     >
-      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full shrink-0 ${dot}`} />
       <span>{label}</span>
     </span>
   );

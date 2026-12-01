@@ -1,7 +1,12 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Pelanggan",
+};
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CustomerTable } from "@/components/customers/customer-table";
@@ -128,14 +133,23 @@ async function CustomerPanelSection({
 function TableSkeleton() {
   return (
     <Card className="col-span-12 order-2 flex flex-col gap-4" padding="sm">
-      <div className="h-9 w-full animate-pulse rounded-control bg-surface-muted" />
-      <div className="h-4 w-56 animate-pulse rounded-control bg-surface-muted" />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div
-          key={i}
-          className="h-10 w-full animate-pulse rounded-control bg-surface-muted/70"
-        />
-      ))}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="h-9 w-full sm:w-64 skeleton-shimmer rounded-control" />
+        <div className="flex gap-2">
+          <div className="h-9 w-28 skeleton-shimmer rounded-control" />
+          <div className="h-9 w-28 skeleton-shimmer rounded-control" />
+        </div>
+      </div>
+      <div className="h-4 w-56 skeleton-shimmer rounded-control" />
+      <div className="space-y-2">
+        <div className="h-8 w-full skeleton-shimmer rounded-control" />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="h-10 w-full skeleton-shimmer rounded-control"
+          />
+        ))}
+      </div>
     </Card>
   );
 }
@@ -145,12 +159,12 @@ function PanelSkeleton() {
     <div
       role="status"
       aria-label="Memuat profil pelanggan"
-      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col gap-4 border-l border-border bg-surface p-5 shadow-card"
+      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col gap-4 border-l border-border bg-surface-muted p-5"
     >
-      <div className="h-5 w-48 animate-pulse rounded-control bg-surface-muted" />
-      <div className="h-3 w-32 animate-pulse rounded-control bg-surface-muted" />
-      <div className="h-20 w-full animate-pulse rounded-control bg-surface-muted/70" />
-      <div className="h-40 w-full animate-pulse rounded-control bg-surface-muted/70" />
+      <div className="h-5 w-48 skeleton-shimmer rounded-control" />
+      <div className="h-3 w-32 skeleton-shimmer rounded-control" />
+      <div className="h-20 w-full skeleton-shimmer rounded-control" />
+      <div className="h-40 w-full skeleton-shimmer rounded-control" />
     </div>
   );
 }
@@ -162,15 +176,6 @@ export default function PelangganPage({
 }) {
   return (
     <>
-      <section className="col-span-12 order-1">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
-          Pelanggan
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Cari pelanggan, lihat riwayat belanja, dan tindak lanjuti lewat tugas CRM.
-        </p>
-      </section>
-
       <Suspense fallback={<TableSkeleton />}>
         <CustomerTableSection searchParams={searchParams} />
       </Suspense>

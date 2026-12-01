@@ -44,7 +44,7 @@ export function NewTaskButton({ customers }: NewTaskButtonProps) {
           aria-label="Pilih pelanggan untuk tugas baru"
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-4"
         >
-          <div className="w-full max-w-sm rounded-card border border-border bg-surface p-5 shadow-card">
+          <div className="w-full max-w-sm rounded-card border border-border bg-surface-muted p-5">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-ink">Tugas baru</h2>

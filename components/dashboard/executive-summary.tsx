@@ -1,25 +1,21 @@
+import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { KpiCard } from "@/components/ui/kpi-card";
+import { CountUpValue } from "@/components/ui/count-up-value";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
+import type { DeltaDirection } from "@/components/ui/kpi-card";
 import { KpiSparkline } from "@/components/charts/kpi-sparkline";
 import { NpsGauge } from "@/components/charts/nps-gauge";
 import { getExecutiveKpis } from "@/lib/data/kpi";
+import { parseGlobalFilters, type RawSearchParams } from "@/lib/filters";
 import {
-  PERIOD_PRESET_LABELS,
-  parseGlobalFilters,
-  type RawSearchParams,
-} from "@/lib/filters";
-import {
-  formatDateId,
   formatPercent,
   formatRupiahCompact,
   formatSignedPercent,
   formatSignedPoints,
 } from "@/lib/format";
 import {
-  getChurnStatus,
   getClvStatus,
   getConversionStatus,
   getNpsStatus,
@@ -30,8 +26,16 @@ const NPS_STATUS_LABELS: Record<StatusTone, string> = {
   healthy: "Sehat",
   warning: "Perhatian",
   danger: "Bahaya",
-  opportunity: "Peluang",
+  opportunity: "Pembanding",
   neutral: "Pembanding",
+};
+
+const DELTA_STYLES: Record<StatusTone, { text: string; dot: string }> = {
+  danger: { text: "text-status-danger", dot: "bg-status-danger" },
+  warning: { text: "text-status-warning", dot: "bg-status-warning" },
+  healthy: { text: "text-status-healthy", dot: "bg-status-healthy" },
+  opportunity: { text: "text-ink-2", dot: "bg-ink-2" },
+  neutral: { text: "text-ink-3", dot: "bg-ink-3" },
 };
 
 function buildNpsTitle(nps: number, deltaValue: number): string {
@@ -44,6 +48,61 @@ function buildNpsTitle(nps: number, deltaValue: number): string {
     maximumFractionDigits: 1,
   });
   return `Skor NPS ${dir} ${absDelta} poin`;
+}
+
+function getChurnDeltaTone(direction: DeltaDirection): StatusTone {
+  if (direction === "down") return "healthy";
+  if (direction === "up") return "danger";
+  return "neutral";
+}
+
+interface SeparateKpiCardProps {
+  label: string;
+  value: string;
+  deltaPercent: string;
+  subCaption: string;
+  status: StatusTone;
+  sparkline: ReactNode;
+}
+
+function SeparateKpiCard({
+  label,
+  value,
+  deltaPercent,
+  subCaption,
+  status,
+  sparkline,
+}: SeparateKpiCardProps) {
+  return (
+    <Card className="col-span-12 sm:col-span-6 xl:col-span-3 flex flex-col justify-between gap-3">
+      {/* Baris atas: label 12px abu kiri + chip delta titik & persen kanan */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-ink-2">{label}</p>
+        <span
+          className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${DELTA_STYLES[status].text}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full shrink-0 ${DELTA_STYLES[status].dot}`}
+          />
+          <span>{deltaPercent}</span>
+        </span>
+      </div>
+
+      {/* Baris bawah: angka 28px semibold + keterangan kecil di kiri, garis tipis abu di kanan */}
+      <div className="flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[28px] leading-tight font-semibold tracking-tight text-ink tabular-nums">
+            <CountUpValue text={value} />
+          </p>
+          <p className="mt-1 truncate text-[11px] text-ink-3 tabular-nums">
+            {subCaption}
+          </p>
+        </div>
+        {sparkline}
+      </div>
+    </Card>
+  );
 }
 
 export async function ExecutiveSummary({
@@ -66,7 +125,7 @@ export async function ExecutiveSummary({
 
   if (!result.ok) {
     return (
-      <Card className="col-span-12 order-3 border-status-danger-border bg-status-danger-bg">
+      <Card className="col-span-12 order-2 border-status-danger-border bg-status-danger-bg">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <AlertCircle
@@ -86,116 +145,103 @@ export async function ExecutiveSummary({
     );
   }
 
-  const { period, current, deltas, weeklySeries } = result.data;
+  const { current, previous, deltas, weeklySeries } = result.data;
 
   const revenueStatus = getRevenueStatus(deltas.revenuePct.value);
-  const churnStatus = getChurnStatus(current.churn_rate);
+  const churnDeltaStatus = getChurnDeltaTone(deltas.churnPoints.direction);
   const clvStatus = getClvStatus(deltas.clvPct.value);
   const conversionStatus = getConversionStatus(current.conversion_rate);
   const npsStatus = getNpsStatus(current.nps);
 
+  const revDiffAbs = current.revenue - previous.revenue;
+  const revDiffText = `${revDiffAbs >= 0 ? "+" : "-"}${formatRupiahCompact(Math.abs(revDiffAbs))} vs periode lalu`;
+
+  const clvDiffAbs = current.avg_clv - previous.avg_clv;
+  const clvDiffText = `${clvDiffAbs >= 0 ? "+" : "-"}${formatRupiahCompact(Math.abs(clvDiffAbs))} vs periode lalu`;
+
   return (
     <>
-      <div className="col-span-12 order-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-        <span>
-          Periode: {formatDateId(period.from)} – {formatDateId(period.to)} (
-          {PERIOD_PRESET_LABELS[filters.preset].toLowerCase()})
-        </span>
-        <span>
-          Pembanding: {formatDateId(period.prevFrom)} –{" "}
-          {formatDateId(period.prevTo)}
-        </span>
-      </div>
-
+      {/* Baris 1: 4 kartu KPI terpisah */}
       <div
         data-tour="kpi"
-        className="col-span-12 order-3 grid grid-cols-12 gap-4 lg:gap-6"
+        className="col-span-12 order-2 grid grid-cols-12 gap-3"
       >
-        <div className="col-span-12 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:col-span-9 xl:grid-cols-4">
-          <KpiCard
-            label="Pendapatan (Revenue)"
-            value={formatRupiahCompact(current.revenue)}
-            deltaValue={formatSignedPercent(deltas.revenuePct.value)}
-            deltaDirection={deltas.revenuePct.direction}
-            deltaPeriodLabel="vs periode lalu"
-            status={revenueStatus}
-            sparkline={
-              <KpiSparkline
-                status={revenueStatus}
-                data={weeklySeries.map((pt) => ({
-                  label: pt.week_label,
-                  value: pt.revenue,
-                }))}
-              />
-            }
-          />
+        <SeparateKpiCard
+          label="Pendapatan"
+          value={formatRupiahCompact(current.revenue)}
+          deltaPercent={formatSignedPercent(deltas.revenuePct.value)}
+          subCaption={revDiffText}
+          status={revenueStatus}
+          sparkline={
+            <KpiSparkline
+              data={weeklySeries.map((pt) => ({
+                label: pt.week_label,
+                value: pt.revenue,
+              }))}
+            />
+          }
+        />
 
-          <KpiCard
-            label="Tingkat Churn"
-            value={formatPercent(current.churn_rate)}
-            deltaValue={formatSignedPoints(deltas.churnPoints.value)}
-            deltaDirection={deltas.churnPoints.direction}
-            deltaPeriodLabel="vs periode lalu"
-            status={churnStatus}
-            sparkline={
-              <KpiSparkline
-                status={churnStatus}
-                data={weeklySeries.map((pt) => ({
-                  label: pt.week_label,
-                  value: pt.churn_rate,
-                }))}
-              />
-            }
-          />
+        <SeparateKpiCard
+          label="Tingkat Churn"
+          value={formatPercent(current.churn_rate)}
+          deltaPercent={formatSignedPoints(deltas.churnPoints.value)}
+          subCaption={`${formatSignedPoints(deltas.churnPoints.value)} vs periode lalu`}
+          status={churnDeltaStatus}
+          sparkline={
+            <KpiSparkline
+              data={weeklySeries.map((pt) => ({
+                label: pt.week_label,
+                value: pt.churn_rate,
+              }))}
+            />
+          }
+        />
 
-          <KpiCard
-            label="Rata-rata CLV"
-            value={formatRupiahCompact(current.avg_clv)}
-            deltaValue={formatSignedPercent(deltas.clvPct.value)}
-            deltaDirection={deltas.clvPct.direction}
-            deltaPeriodLabel="vs periode lalu"
-            status={clvStatus}
-            sparkline={
-              <KpiSparkline
-                status={clvStatus}
-                data={weeklySeries.map((pt) => ({
-                  label: pt.week_label,
-                  value: pt.avg_clv,
-                }))}
-              />
-            }
-          />
+        <SeparateKpiCard
+          label="Rata-rata CLV"
+          value={formatRupiahCompact(current.avg_clv)}
+          deltaPercent={formatSignedPercent(deltas.clvPct.value)}
+          subCaption={clvDiffText}
+          status={clvStatus}
+          sparkline={
+            <KpiSparkline
+              data={weeklySeries.map((pt) => ({
+                label: pt.week_label,
+                value: pt.avg_clv,
+              }))}
+            />
+          }
+        />
 
-          <KpiCard
-            label="Tingkat Konversi"
-            value={formatPercent(current.conversion_rate)}
-            deltaValue={formatSignedPoints(deltas.conversionPoints.value)}
-            deltaDirection={deltas.conversionPoints.direction}
-            deltaPeriodLabel="vs periode lalu"
-            status={conversionStatus}
-            sparkline={
-              <KpiSparkline
-                status={conversionStatus}
-                data={weeklySeries.map((pt) => ({
-                  label: pt.week_label,
-                  value: pt.conversion_rate,
-                }))}
-              />
-            }
-          />
-        </div>
+        <SeparateKpiCard
+          label="Tingkat Konversi"
+          value={formatPercent(current.conversion_rate)}
+          deltaPercent={formatSignedPoints(deltas.conversionPoints.value)}
+          subCaption={`${formatSignedPoints(deltas.conversionPoints.value)} vs periode lalu`}
+          status={conversionStatus}
+          sparkline={
+            <KpiSparkline
+              data={weeklySeries.map((pt) => ({
+                label: pt.week_label,
+                value: pt.conversion_rate,
+              }))}
+            />
+          }
+        />
+      </div>
 
-        <div className="col-span-12 xl:col-span-3">
-          <NpsGauge
-            title={buildNpsTitle(current.nps, deltas.npsPoints.value)}
-            score={current.nps}
-            deltaText={formatSignedPoints(deltas.npsPoints.value)}
-            deltaDirection={deltas.npsPoints.direction}
-            deltaPeriodLabel="vs periode lalu"
-            status={npsStatus}
-            statusLabel={NPS_STATUS_LABELS[npsStatus]}
-          />
-        </div>
+      {/* Baris 5 kiri: Gauge NPS monokrom (4 kolom) */}
+      <div className="col-span-12 order-6 xl:col-span-4">
+        <NpsGauge
+          title={buildNpsTitle(current.nps, deltas.npsPoints.value)}
+          score={current.nps}
+          deltaText={formatSignedPoints(deltas.npsPoints.value)}
+          deltaDirection={deltas.npsPoints.direction}
+          deltaPeriodLabel="vs periode lalu"
+          status={npsStatus}
+          statusLabel={NPS_STATUS_LABELS[npsStatus]}
+        />
       </div>
     </>
   );

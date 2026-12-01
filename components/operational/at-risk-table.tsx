@@ -10,7 +10,9 @@ import {
   ClipboardList,
   AlertCircle,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CreateTaskForm } from "@/components/operational/create-task-form";
 import type { AtRiskCustomerRow } from "@/lib/data/operational";
 import { formatRupiahCompact, formatDateId } from "@/lib/format";
@@ -26,6 +28,14 @@ interface AtRiskTableProps {
 }
 
 type SortKey = "risk_score" | "revenue_12m" | "last_order_at";
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+  }
+  return (name.slice(0, 2) || "?").toUpperCase();
+}
 
 function getRiskStatus(score: number) {
   if (score >= 70)
@@ -240,37 +250,31 @@ export function AtRiskTable({
 
       {/* Tabel */}
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-1 rounded-control border border-border bg-surface-muted/40 px-4 py-10 text-center">
-          <p className="text-sm font-medium text-ink">
-            Tidak ada pelanggan At Risk yang cocok dengan filter saat ini.
-          </p>
-          <p className="text-xs text-ink-muted">
-            Kombinasi wilayah, cabang, segmen, atau kanal yang dipilih tidak memiliki pelanggan berisiko. Klik &quot;Reset semua&quot; untuk melihat daftar lengkap.
-          </p>
-        </div>
+        <EmptyState
+          title="Tidak ada pelanggan At Risk yang cocok dengan filter ini"
+          hint="Reset filter wilayah, cabang, segmen, atau kanal untuk melihat daftar lengkap."
+        />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs" role="grid" aria-label="Daftar pelanggan At Risk">
+          <table className="w-full text-left text-[13px]" role="grid" aria-label="Daftar pelanggan At Risk">
             <thead>
-              <tr className="border-b border-border text-ink-muted">
-                <th className="py-2.5 pr-3 font-semibold">
-                  <input
-                    type="checkbox"
+              <tr className="h-11 border-b border-border text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="py-2 pr-3">
+                  <Checkbox
                     aria-label="Pilih semua baris"
                     checked={selected.size === rows.length && rows.length > 0}
                     onChange={toggleAll}
-                    className="accent-brand-accent"
                   />
                 </th>
-                <th className="py-2.5 pr-4 font-semibold">Pelanggan</th>
-                <th className="py-2.5 pr-4 font-semibold">Tier / Segmen</th>
-                <th className="py-2.5 pr-4 font-semibold">Cabang</th>
-                <th className="py-2.5 pr-4 font-semibold">Sales Owner</th>
-                <th className="py-2.5 pr-4 font-semibold">
+                <th className="py-2 pr-4">Pelanggan</th>
+                <th className="py-2 pr-4">Tier / Segmen</th>
+                <th className="py-2 pr-4">Cabang</th>
+                <th className="py-2 pr-4">Sales Owner</th>
+                <th className="py-2 pr-4">
                   <button
                     type="button"
                     onClick={() => handleSort("last_order_at")}
-                    className="inline-flex items-center gap-1 hover:text-ink"
+                    className="inline-flex items-center gap-1 uppercase hover:text-ink"
                   >
                     Transaksi Terakhir
                     <SortIcon
@@ -280,11 +284,11 @@ export function AtRiskTable({
                     />
                   </button>
                 </th>
-                <th className="py-2.5 pr-4 text-right font-semibold">
+                <th className="py-2 pr-4 text-right">
                   <button
                     type="button"
                     onClick={() => handleSort("revenue_12m")}
-                    className="inline-flex items-center gap-1 hover:text-ink"
+                    className="inline-flex items-center gap-1 uppercase hover:text-ink"
                   >
                     Revenue 12 Bln
                     <SortIcon
@@ -294,13 +298,13 @@ export function AtRiskTable({
                     />
                   </button>
                 </th>
-                <th className="py-2.5 pr-4 text-right font-semibold">CLV</th>
-                <th className="py-2.5 pr-4 font-semibold">Keluhan NPS</th>
-                <th className="py-2.5 text-right font-semibold">
+                <th className="py-2 pr-4 text-right">CLV</th>
+                <th className="py-2 pr-4">Keluhan NPS</th>
+                <th className="py-2 text-right">
                   <button
                     type="button"
                     onClick={() => handleSort("risk_score")}
-                    className="inline-flex items-center gap-1 hover:text-ink"
+                    className="inline-flex items-center gap-1 uppercase hover:text-ink"
                   >
                     Risiko
                     <SortIcon
@@ -319,60 +323,66 @@ export function AtRiskTable({
                 return (
                   <tr
                     key={row.customer_id}
-                    className={`hover:bg-surface-muted/40 ${isChecked ? "bg-brand-accent/5" : ""}`}
+                    className={`h-11 cursor-pointer transition-colors hover:bg-surface-muted ${
+                      isChecked ? "bg-surface-active" : ""
+                    }`}
                     onClick={() => toggleRow(row.customer_id)}
-                    style={{ cursor: "pointer" }}
                   >
-                    <td className="py-2.5 pr-3">
-                      <input
-                        type="checkbox"
+                    <td className="py-2 pr-3" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
                         aria-label={`Pilih ${row.customer_name}`}
                         checked={isChecked}
                         onChange={() => toggleRow(row.customer_id)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="accent-brand-accent"
                       />
                     </td>
-                    <td className="py-2.5 pr-4 font-medium text-ink">
-                      {row.customer_name}
+                    <td className="py-2 pr-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-active text-[11px] font-semibold text-ink-2"
+                        >
+                          {getInitials(row.customer_name)}
+                        </span>
+                        <span className="font-medium text-ink whitespace-nowrap">
+                          {row.customer_name}
+                        </span>
+                      </div>
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2 pr-4 whitespace-nowrap text-xs">
                       <span className="font-medium text-ink">{row.tier}</span>
                       {row.rfm_segment && (
                         <>
-                          <span className="mx-1 text-ink-muted">·</span>
-                          <span className="text-ink-muted">{row.rfm_segment}</span>
+                          <span className="mx-1 text-ink-3">&middot;</span>
+                          <span className="text-ink-2">{row.rfm_segment}</span>
                         </>
                       )}
                     </td>
-                    <td className="py-2.5 pr-4 text-ink-muted">
+                    <td className="py-2 pr-4 whitespace-nowrap text-xs text-ink-2">
                       <span className="text-ink">{row.branch_name}</span>
                       {row.region_name !== row.branch_name && (
-                        <span className="ml-1 text-ink-muted/60">
+                        <span className="ml-1 text-ink-3">
                           ({row.region_name})
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-4 text-ink-muted">
-                      {row.sales_owner_name ?? (
-                        <span className="italic">—</span>
-                      )}
+                    <td className="py-2 pr-4 whitespace-nowrap text-xs text-ink-2">
+                      {row.sales_owner_name ?? <span className="text-ink-3">&ndash;</span>}
                     </td>
-                    <td className="py-2.5 pr-4 tabular-nums text-ink-muted">
+                    <td className="py-2 pr-4 whitespace-nowrap text-xs tabular-nums text-ink-2">
                       {row.last_order_at
                         ? formatDateId(row.last_order_at)
-                        : "—"}
+                        : "–"}
                     </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums font-medium text-ink">
+                    <td className="py-2 pr-4 whitespace-nowrap text-right text-xs tabular-nums font-semibold text-ink">
                       {formatRupiahCompact(row.revenue_12m)}
                     </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-ink-muted">
+                    <td className="py-2 pr-4 whitespace-nowrap text-right text-xs tabular-nums text-ink-2">
                       {formatRupiahCompact(row.clv)}
                     </td>
-                    <td className="py-2.5 pr-4 text-ink-muted">
-                      {row.nps_topic ?? <span className="italic">—</span>}
+                    <td className="py-2 pr-4 whitespace-nowrap text-xs text-ink-2">
+                      {row.nps_topic ?? <span className="text-ink-3">&ndash;</span>}
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2 text-right whitespace-nowrap">
                       <StatusBadge status={risk.tone} label={risk.label} />
                     </td>
                   </tr>

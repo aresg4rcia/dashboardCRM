@@ -11,7 +11,7 @@ export function formatRupiahCompact(value: number): string {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     });
-    return `${sign}Rp${num} M`;
+    return `${sign}Rp${num} miliar`;
   }
 
   if (abs >= 1_000_000) {

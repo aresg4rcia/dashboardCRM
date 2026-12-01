@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowRight, Compass, X } from "lucide-react";
+import { ArrowRight, HelpCircle, X } from "lucide-react";
 
 const STORAGE_KEY = "crm-tour-v1";
 const RESTART_EVENT = "crm:tour-restart";
@@ -71,12 +71,11 @@ export function ReplayTourButton() {
     <button
       type="button"
       onClick={replay}
-      aria-label="Ulangi tur"
-      title="Ulangi tur"
-      className="no-print inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-ink-muted transition-colors hover:border-brand-accent hover:text-brand-accent"
+      aria-label="Bantuan dan panduan tur"
+      title="Bantuan dan panduan tur"
+      className="no-print inline-flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-ink-2 transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
     >
-      <Compass aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-      <span className="hidden lg:inline">Ulangi tur</span>
+      <HelpCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
     </button>
   );
 }
@@ -265,7 +264,7 @@ export function GuideTour() {
         aria-modal="true"
         aria-labelledby="guide-tour-title"
         aria-describedby="guide-tour-text"
-        className="absolute rounded-card border border-border bg-surface p-4 shadow-card"
+        className="absolute rounded-card border border-border bg-surface-muted p-4"
         style={{ top: tooltipTop, left: tooltipLeft, width: tooltipWidth }}
       >
         <div className="flex items-center justify-between gap-2">
@@ -309,7 +308,7 @@ export function GuideTour() {
               setRect(null);
               setStepIndex((index) => Math.min(index + 1, STEPS.length - 1));
             }}
-            className="inline-flex items-center gap-1.5 rounded-control bg-brand-accent px-3 py-2 text-xs font-semibold text-surface transition-colors hover:bg-brand-accent-hover"
+            className="inline-flex items-center gap-1.5 rounded-control bg-ink px-3 py-2 text-xs font-semibold text-canvas transition-colors hover:bg-brand-accent-hover"
           >
             {isLast ? "Selesai" : "Lanjut"}
             {!isLast && (

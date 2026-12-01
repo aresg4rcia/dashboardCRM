@@ -1,6 +1,11 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Pipeline Penjualan",
+};
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PipelineBoard } from "@/components/pipeline/pipeline-board";
@@ -68,21 +73,21 @@ async function BoardSection({
 function BoardSkeleton() {
   return (
     <Card className="col-span-12 flex flex-col gap-4" padding="sm">
-      <div className="flex gap-2">
-        <div className="h-9 w-36 animate-pulse rounded-control bg-surface-muted" />
-        <div className="h-9 w-44 animate-pulse rounded-control bg-surface-muted" />
+      <div className="flex flex-wrap gap-2">
+        <div className="h-9 w-36 skeleton-shimmer rounded-control" />
+        <div className="h-9 w-44 skeleton-shimmer rounded-control" />
       </div>
-      <div className="flex gap-3 overflow-hidden">
+      <div className="flex gap-3 overflow-x-auto pb-1">
         {[0, 1, 2, 3, 4, 5].map((column) => (
           <div
             key={column}
             className="flex w-[260px] shrink-0 flex-col gap-2 rounded-card border border-border bg-canvas p-2.5"
           >
-            <div className="h-8 w-full animate-pulse rounded-control bg-surface-muted" />
+            <div className="h-8 w-full skeleton-shimmer rounded-control" />
             {[0, 1, 2].map((card) => (
               <div
                 key={card}
-                className="h-24 w-full animate-pulse rounded-control bg-surface-muted/70"
+                className="h-24 w-full skeleton-shimmer rounded-control"
               />
             ))}
           </div>
@@ -99,15 +104,6 @@ export default function PipelinePage({
 }) {
   return (
     <>
-      <section className="col-span-12">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
-          Pipeline Penjualan
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Pantau lead di setiap tahap dan perbarui statusnya langsung dari papan.
-        </p>
-      </section>
-
       <Suspense fallback={<BoardSkeleton />}>
         <BoardSection searchParams={searchParams} />
       </Suspense>

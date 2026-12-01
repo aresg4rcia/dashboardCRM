@@ -13,14 +13,6 @@ export interface NpsGaugeProps {
   statusLabel: string;
 }
 
-const ARC_STROKE_MAP: Record<StatusTone, string> = {
-  danger: "var(--status-danger)",
-  warning: "var(--status-warning)",
-  healthy: "var(--status-healthy)",
-  opportunity: "var(--status-opportunity)",
-  neutral: "var(--status-neutral)",
-};
-
 const DIRECTION_ICON_MAP = {
   up: ArrowUpRight,
   down: ArrowDownRight,
@@ -39,8 +31,7 @@ export function NpsGauge({
   const clamped = Math.max(-100, Math.min(100, score));
   const ratio = (clamped + 100) / 200;
 
-  // Geometri busur setengah lingkaran (r = 72, panjang busur = pi * 72)
-  const radius = 72;
+  const radius = 68;
   const circumference = Math.PI * radius;
   const dashOffset = circumference * (1 - ratio);
 
@@ -51,67 +42,71 @@ export function NpsGauge({
       : score.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 
   return (
-    <Card className="flex h-full flex-col justify-between">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-ink-muted">
-            Net Promoter Score
-          </p>
-          <h2 className="mt-1 text-sm font-semibold text-ink">{title}</h2>
-        </div>
-        <StatusBadge status={status} label={statusLabel} />
-      </div>
+    <Card
+      className="flex h-full flex-col justify-between"
+      title="Net Promoter Score"
+      infoText="Ukuran loyalitas pelanggan dari skala -100 sampai +100 (% Promoter - % Detractor)."
+      action={<StatusBadge status={status} label={statusLabel} />}
+      footerHref="/operasional"
+      footerLabel="Lihat detail"
+    >
+      <p className="text-xs text-ink-2">{title}</p>
 
       <div className="my-3 flex flex-col items-center">
         <svg
-          viewBox="0 0 180 105"
+          viewBox="0 0 180 108"
           className="w-full max-w-50"
           role="img"
-          aria-label={`Skor NPS ${formattedScore} dari rentang -100 hingga +100`}
+          aria-label={`Skor NPS ${formattedScore} dari skala -100 sampai +100`}
         >
-          {/* Track latar */}
+          {/* Lintasan abu gelap */}
           <path
-            d="M 18 90 A 72 72 0 0 1 162 90"
+            d="M 22 90 A 68 68 0 0 1 158 90"
             fill="none"
-            stroke="var(--border)"
+            stroke="var(--accent-100)"
             strokeWidth="14"
             strokeLinecap="round"
           />
-          {/* Busur nilai aktif */}
+          {/* Busur setengah lingkaran tebal berujung membulat warna putih */}
           <path
-            d="M 18 90 A 72 72 0 0 1 162 90"
+            d="M 22 90 A 68 68 0 0 1 158 90"
             fill="none"
-            stroke={ARC_STROKE_MAP[status]}
+            stroke="var(--ink)"
             strokeWidth="14"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={dashOffset}
           />
+          {/* Angka 28px di tengah */}
           <text
             x="90"
             y="78"
             textAnchor="middle"
-            className="fill-ink text-[26px] font-bold tabular-nums"
+            fill="var(--ink)"
+            fontSize="28"
+            fontWeight="600"
+            className="tabular-nums"
           >
             {formattedScore}
           </text>
           <text
             x="90"
-            y="95"
+            y="98"
             textAnchor="middle"
-            className="fill-ink-muted text-[10px] font-medium"
+            fill="var(--ink-3)"
+            fontSize="10"
           >
-            dari skala -100 s/d +100
+            dari skala -100 sampai +100
           </text>
         </svg>
       </div>
 
-      <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
+      <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs">
         <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
           <DirectionIcon aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>{deltaText}</span>
+          {deltaText}
         </span>
-        <span className="text-ink-muted">{deltaPeriodLabel}</span>
+        <span className="text-ink-3">{deltaPeriodLabel}</span>
       </div>
     </Card>
   );

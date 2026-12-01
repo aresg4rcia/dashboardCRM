@@ -1,101 +1,84 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
-  /* Permukaan & Teks */
-  --canvas: #f7f8fa;
-  --surface: #ffffff;
-  --surface-muted: #f1f3f6;
-  --border: #e5e7eb;
-  --ink: #111827;
-  --ink-muted: #525b6b;
-
-  /* Identitas Merek (Ungu terinspirasi Pivora, kontras >= 4.5:1) */
-  --brand-accent: #6d28d9;
-  --brand-accent-hover: #5b21b6;
-  --brand-accent-soft: #f3effe;
-  --brand-black: #111827;
-
-  /* Lima Warna Status (terpisah dari aksen merek) */
-  --status-danger: #b91c1c;
-  --status-danger-bg: #fef2f2;
-  --status-danger-border: #fecaca;
-
-  --status-warning: #c2410c;
-  --status-warning-bg: #fff7ed;
-  --status-warning-border: #fed7aa;
-
-  --status-healthy: #15803d;
-  --status-healthy-bg: #f0fdf4;
-  --status-healthy-border: #bbf7d0;
-
-  --status-opportunity: #1d4ed8;
-  --status-opportunity-bg: #eff6ff;
-  --status-opportunity-border: #bfdbfe;
-
-  --status-neutral: #475569;
-  --status-neutral-bg: #f1f5f9;
-  --status-neutral-border: #cbd5e1;
-
-  /* Radius & Elevasi */
-  --radius-card: 12px;
-  --radius-control: 8px;
-  --shadow-card: 0 1px 2px 0 rgba(17, 24, 39, 0.04);
-  --tour-overlay: rgba(17, 24, 39, 0.45);
-}
-
-/* Mode gelap — menimpa token yang sama, jadi semua komponen & chart ikut berubah. */
-.dark {
   color-scheme: dark;
 
-  --canvas: #0f1115;
-  --surface: #171a21;
-  --surface-muted: #232733;
-  --border: #343a49;
-  --ink: #f3f4f6;
-  --ink-muted: #aab2c0;
+  /* Permukaan & Latar (CRM Gelap Monokrom) */
+  --canvas: #09090B;
+  --panel: #0F0F12;
+  --surface: #131316;
+  --surface-muted: #17171B;
+  --surface-active: #1A1A1F;
+  --border: #25252B;
 
-  --brand-accent: #a78bfa;
-  --brand-accent-hover: #c4b5fd;
-  --brand-accent-soft: #2a1f45;
-  --brand-black: #000000;
+  /* Teks */
+  --ink: #F4F4F5;
+  --ink-2: #A1A1AA;
+  --ink-3: #7C7C86;
+  --ink-muted: #A1A1AA;
 
-  --status-danger: #fca5a5;
-  --status-danger-bg: #3b1d1d;
-  --status-danger-border: #7f3535;
+  /* Aksen Monokrom */
+  --brand-accent: #F4F4F5;
+  --brand-accent-hover: #E4E4E7;
+  --brand-accent-soft: #17171B;
+  --accent-50: #17171B;
+  --accent-100: #2A2A30;
+  --accent-200: #52525B;
+  --accent-400: #A1A1AA;
+  --accent-700: #F4F4F5;
+  --brand-black: #F4F4F5;
+  --grid-line: rgba(255, 255, 255, 0.06);
 
-  --status-warning: #fdba74;
-  --status-warning-bg: #3a2616;
-  --status-warning-border: #7c4a24;
+  /* Status (hanya untuk chip delta kecil dan bahaya ambang) */
+  --status-danger: #EF4444;
+  --status-danger-bg: rgba(239, 68, 68, 0.14);
+  --status-danger-border: rgba(239, 68, 68, 0.28);
 
-  --status-healthy: #86efac;
-  --status-healthy-bg: #143422;
-  --status-healthy-border: #2f6b45;
+  --status-warning: #F59E0B;
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-warning-border: rgba(245, 158, 11, 0.28);
 
-  --status-opportunity: #93c5fd;
-  --status-opportunity-bg: #162a45;
-  --status-opportunity-border: #335f96;
+  --status-healthy: #22C55E;
+  --status-healthy-bg: rgba(34, 197, 94, 0.14);
+  --status-healthy-border: rgba(34, 197, 94, 0.28);
 
-  --status-neutral: #cbd5e1;
-  --status-neutral-bg: #252b36;
-  --status-neutral-border: #475569;
+  --status-opportunity: #A1A1AA;
+  --status-opportunity-bg: rgba(255, 255, 255, 0.06);
+  --status-opportunity-border: #25252B;
 
-  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --tour-overlay: rgba(0, 0, 0, 0.6);
+  --status-neutral: #A1A1AA;
+  --status-neutral-bg: #17171B;
+  --status-neutral-border: #25252B;
+
+  /* Radius & Elevasi (tanpa shadow) */
+  --radius-panel: 20px;
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  --tour-overlay: rgba(0, 0, 0, 0.65);
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-active: var(--surface-active);
   --color-border: var(--border);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
   --color-ink-muted: var(--ink-muted);
 
   --color-brand-accent: var(--brand-accent);
   --color-brand-accent-hover: var(--brand-accent-hover);
   --color-brand-accent-soft: var(--brand-accent-soft);
+  --color-accent-50: var(--accent-50);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-400: var(--accent-400);
+  --color-accent-700: var(--accent-700);
   --color-brand-black: var(--brand-black);
 
   --color-status-danger: var(--status-danger);
@@ -120,10 +103,12 @@
 
   --color-tour-overlay: var(--tour-overlay);
 
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
+  --radius-panel: var(--radius-panel);
   --radius-card: var(--radius-card);
   --radius-control: var(--radius-control);
+  --radius-pill: var(--radius-pill);
 
   --shadow-card: var(--shadow-card);
 }
@@ -134,56 +119,61 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Cetak laporan Ringkasan Eksekutif */
+@keyframes crmShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    var(--surface-active) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: crmShimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-fade-in {
+  animation: pageFadeIn 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background: var(--surface-muted);
+  }
+  .page-fade-in {
+    animation: none;
+  }
+}
+
 @media print {
-  @page {
-    size: A4 landscape;
-    margin: 12mm;
-  }
-
-  :root,
-  .dark {
-    --canvas: #ffffff;
-    --surface: #ffffff;
-    --surface-muted: #f1f3f6;
-    --border: #d1d5db;
-    --ink: #111827;
-    --ink-muted: #525b6b;
-    --shadow-card: none;
-  }
-
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
   aside,
   header,
-  [aria-label="Slot filter global"],
-  [aria-label="Filter global dashboard"],
-  .no-print,
-  button,
-  select,
-  input[type="search"] {
+  .no-print {
     display: none !important;
   }
-
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
+  }
   main {
     max-width: none !important;
     padding: 0 !important;
-  }
-
-  .grid.grid-cols-12 {
-    display: block !important;
-  }
-
-  .rounded-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
-    margin-bottom: 12px;
-  }
-
-  .overflow-x-auto {
-    overflow: visible !important;
   }
 }

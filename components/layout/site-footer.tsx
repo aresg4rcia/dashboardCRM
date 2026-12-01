@@ -17,7 +17,7 @@ export function SiteFooter() {
                 aria-hidden="true"
                 className="h-2 w-2 shrink-0 rounded-full bg-status-danger"
               />
-              Merah = perlu tindakan
+              Merah = risiko tinggi
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -53,7 +53,7 @@ export function SiteFooter() {
           aria-label="Tentang data dashboard"
           className="fixed inset-0 z-[65] flex items-center justify-center bg-ink/40 p-4"
         >
-          <div className="w-full max-w-md rounded-card border border-border bg-surface p-5 shadow-card">
+          <div className="w-full max-w-md rounded-card border border-border bg-surface-muted p-5">
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-sm font-bold text-ink">Tentang data</h2>
               <button

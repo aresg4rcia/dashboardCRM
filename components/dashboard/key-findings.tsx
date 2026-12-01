@@ -43,7 +43,7 @@ function buildFindings(
       key: "churn",
       label:
         topRegion.churn_rate > KPI_THRESHOLDS.churnRate.warningMax
-          ? "Perlu Tindakan"
+          ? "Risiko Tinggi"
           : "Perhatian",
       tone:
         topRegion.churn_rate > KPI_THRESHOLDS.churnRate.warningMax
@@ -81,7 +81,7 @@ function buildFindings(
       key: "segment",
       label:
         biggestRiskSegment.rfm_segment === "Hibernating"
-          ? "Perlu Tindakan"
+          ? "Risiko Tinggi"
           : "Perhatian",
       tone:
         biggestRiskSegment.rfm_segment === "Hibernating"

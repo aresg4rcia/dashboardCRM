@@ -1,6 +1,11 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Tugas",
+};
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TaskBoard, type TaskGroupKey } from "@/components/tasks/task-board";
@@ -72,16 +77,16 @@ function BoardSkeleton() {
         {[96, 88, 92, 140, 120].map((width, index) => (
           <div
             key={index}
-            className="h-8 animate-pulse rounded-control bg-surface-muted"
+            className="h-8 skeleton-shimmer rounded-control"
             style={{ width }}
           />
         ))}
       </div>
       {[0, 1, 2, 3].map((group) => (
         <div key={group} className="flex flex-col gap-2">
-          <div className="h-4 w-32 animate-pulse rounded-control bg-surface-muted" />
-          <div className="h-20 w-full animate-pulse rounded-control bg-surface-muted/70" />
-          <div className="h-20 w-full animate-pulse rounded-control bg-surface-muted/70" />
+          <div className="h-4 w-32 skeleton-shimmer rounded-control" />
+          <div className="h-20 w-full skeleton-shimmer rounded-control" />
+          <div className="h-20 w-full skeleton-shimmer rounded-control" />
         </div>
       ))}
     </Card>
@@ -95,14 +100,6 @@ export default function TugasPage({
 }) {
   return (
     <>
-      <section className="col-span-12">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Tugas</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Tindak lanjut pelanggan: tertunda, hari ini, mendatang, dan yang sudah
-          selesai.
-        </p>
-      </section>
-
       <Suspense fallback={<BoardSkeleton />}>
         <TaskSection searchParams={searchParams} />
       </Suspense>

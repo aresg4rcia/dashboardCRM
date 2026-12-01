@@ -89,17 +89,17 @@ export function ActiveFilterChips() {
           key={chip.key}
           type="button"
           onClick={() => removeKeys(chip.clearKeys)}
-          className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-brand-accent hover:text-brand-accent"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink transition-colors hover:border-brand-accent hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           <span>{chip.label}</span>
-          <X aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted" />
+          <X aria-hidden="true" className="h-3.5 w-3.5 text-ink-3" />
         </button>
       ))}
 
       <button
         type="button"
         onClick={resetAll}
-        className="inline-flex items-center gap-1 rounded-control px-2.5 py-1 text-xs font-semibold text-brand-accent transition-colors hover:bg-brand-accent-soft"
+        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-accent transition-colors hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
       >
         <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
         <span>Reset semua</span>

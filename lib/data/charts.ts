@@ -64,6 +64,25 @@ export interface RfmChartsData {
   segments: RfmSegmentSummaryRow[];
 }
 
+export interface PipelineLeadGroup {
+  name: string;
+  lead_count: number;
+  total_value: number;
+}
+
+export interface PipelineLeadData {
+  byStage: PipelineLeadGroup[];
+  byChannel: PipelineLeadGroup[];
+  byRegion: PipelineLeadGroup[];
+}
+
+export interface TierRetentionPoint {
+  month: string;
+  Reguler: number;
+  Silver: number;
+  Gold: number;
+}
+
 export interface AllChartsData {
   monthlyTrend: ChartQueryResult<MonthlyTrendPoint[]>;
   churnByRegion: ChartQueryResult<ChurnByRegionRow[]>;
@@ -71,6 +90,8 @@ export interface AllChartsData {
   rfm: ChartQueryResult<RfmChartsData>;
   cacByChannel: ChartQueryResult<CacByChannelRow[]>;
   cohortRetention: ChartQueryResult<CohortRetentionRow[]>;
+  pipelineLead: ChartQueryResult<PipelineLeadData>;
+  retentionByTier: ChartQueryResult<TierRetentionPoint[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,18 +140,45 @@ export async function getAllChartsData(
     const to = filters.to ?? defaults.to;
     const rpcParams = toRpcFilters(filters, from, to);
 
-    const [trendRes, churnRegionRes, churnBranchRes, rfmRes, rfmSummaryRes, cacRes, cohortRes] =
-      await Promise.all([
-        supabase.rpc("monthly_trend", rpcParams),
-        supabase.rpc("churn_by_region", rpcParams),
-        filters.region
-          ? supabase.rpc("churn_by_branch", rpcParams)
-          : Promise.resolve({ data: [], error: null }),
-        supabase.rpc("rfm_matrix", rpcParams),
-        supabase.rpc("rfm_segment_summary", rpcParams),
-        supabase.rpc("cac_by_channel", rpcParams),
-        supabase.rpc("cohort_retention", rpcParams),
-      ]);
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    sixMonthsAgo.setDate(1);
+    const sixMonthsAgoIso = toIsoDate(sixMonthsAgo);
+
+    const [
+      trendRes,
+      churnRegionRes,
+      churnBranchRes,
+      rfmRes,
+      rfmSummaryRes,
+      cacRes,
+      cohortRes,
+      funnelRes,
+      channelConvRes,
+      leadsRegionRes,
+      tierOrdersRes,
+    ] = await Promise.all([
+      supabase.rpc("monthly_trend", rpcParams),
+      supabase.rpc("churn_by_region", rpcParams),
+      filters.region
+        ? supabase.rpc("churn_by_branch", rpcParams)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.rpc("rfm_matrix", rpcParams),
+      supabase.rpc("rfm_segment_summary", rpcParams),
+      supabase.rpc("cac_by_channel", rpcParams),
+      supabase.rpc("cohort_retention", rpcParams),
+      supabase.rpc("lead_funnel", rpcParams),
+      supabase.rpc("channel_conversion", rpcParams),
+      supabase
+        .from("leads")
+        .select("value, created_at, sales_owners(branches(regions(name)))")
+        .gte("created_at", `${from}T00:00:00Z`)
+        .lte("created_at", `${to}T23:59:59Z`),
+      supabase
+        .from("orders")
+        .select("customer_id, ordered_at, customers(tier)")
+        .gte("ordered_at", `${sixMonthsAgoIso}T00:00:00Z`),
+    ]);
 
     const monthlyTrend: ChartQueryResult<MonthlyTrendPoint[]> = trendRes.error
       ? { ok: false, error: `Gagal memuat tren bulanan: ${trendRes.error.message}` }
@@ -235,6 +283,106 @@ export async function getAllChartsData(
           }),
         };
 
+    const pipelineError = funnelRes.error ?? channelConvRes.error ?? leadsRegionRes.error;
+    let pipelineLead: ChartQueryResult<PipelineLeadData>;
+    if (pipelineError) {
+      pipelineLead = { ok: false, error: `Gagal memuat pipeline lead: ${pipelineError.message}` };
+    } else {
+      const byStage: PipelineLeadGroup[] = (
+        Array.isArray(funnelRes.data) ? funnelRes.data : []
+      ).map((r) => {
+        const row = r as Record<string, unknown>;
+        return {
+          name: String(row.stage ?? ""),
+          lead_count: Number(row.lead_count ?? 0),
+          total_value: Number(row.total_value ?? 0),
+        };
+      });
+
+      const byChannel: PipelineLeadGroup[] = (
+        Array.isArray(channelConvRes.data) ? channelConvRes.data : []
+      ).map((r) => {
+        const row = r as Record<string, unknown>;
+        return {
+          name: String(row.channel_name ?? ""),
+          lead_count: Number(row.total_leads ?? 0),
+          total_value: Number(row.total_value ?? 0),
+        };
+      });
+
+      const regionMap = new Map<string, { count: number; value: number }>();
+      for (const item of leadsRegionRes.data ?? []) {
+        const rec = item as Record<string, unknown>;
+        const owners = rec.sales_owners as
+          | { branches?: { regions?: { name?: string } | { name?: string }[] } | { regions?: { name?: string } }[] }
+          | { branches?: { regions?: { name?: string } } }[]
+          | null
+          | undefined;
+        const ownerObj = Array.isArray(owners) ? owners[0] : owners;
+        const br = ownerObj?.branches;
+        const brObj = Array.isArray(br) ? br[0] : br;
+        const reg = brObj?.regions;
+        const regObj = Array.isArray(reg) ? reg[0] : reg;
+        const regName = String(regObj?.name ?? "Lainnya");
+        const prev = regionMap.get(regName) ?? { count: 0, value: 0 };
+        prev.count += 1;
+        prev.value += Number(rec.value ?? 0);
+        regionMap.set(regName, prev);
+      }
+      const byRegion: PipelineLeadGroup[] = [...regionMap.entries()]
+        .map(([name, agg]) => ({
+          name,
+          lead_count: agg.count,
+          total_value: agg.value,
+        }))
+        .sort((a, b) => b.lead_count - a.lead_count);
+
+      pipelineLead = { ok: true, data: { byStage, byChannel, byRegion } };
+    }
+
+    let retentionByTier: ChartQueryResult<TierRetentionPoint[]>;
+    if (tierOrdersRes.error) {
+      retentionByTier = { ok: false, error: `Gagal memuat retensi pelanggan: ${tierOrdersRes.error.message}` };
+    } else {
+      const monthTierSets = new Map<
+        string,
+        { Reguler: Set<string>; Silver: Set<string>; Gold: Set<string> }
+      >();
+      for (const item of tierOrdersRes.data ?? []) {
+        const rec = item as Record<string, unknown>;
+        const cid = String(rec.customer_id ?? "");
+        const orderedAt = String(rec.ordered_at ?? "");
+        const month = orderedAt.slice(0, 7);
+        if (!cid || !month) continue;
+        const cust = rec.customers as { tier?: string } | { tier?: string }[] | null | undefined;
+        const custObj = Array.isArray(cust) ? cust[0] : cust;
+        const tier = custObj?.tier;
+        if (tier !== "Reguler" && tier !== "Silver" && tier !== "Gold") continue;
+
+        let entry = monthTierSets.get(month);
+        if (!entry) {
+          entry = {
+            Reguler: new Set<string>(),
+            Silver: new Set<string>(),
+            Gold: new Set<string>(),
+          };
+          monthTierSets.set(month, entry);
+        }
+        entry[tier].add(cid);
+      }
+
+      const points: TierRetentionPoint[] = [...monthTierSets.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-6)
+        .map(([month, sets]) => ({
+          month,
+          Reguler: sets.Reguler.size,
+          Silver: sets.Silver.size,
+          Gold: sets.Gold.size,
+        }));
+      retentionByTier = { ok: true, data: points };
+    }
+
     return {
       ok: true,
       data: {
@@ -244,6 +392,8 @@ export async function getAllChartsData(
         rfm,
         cacByChannel,
         cohortRetention,
+        pipelineLead,
+        retentionByTier,
       },
     };
   } catch (err) {

@@ -10,6 +10,7 @@ import {
   Search,
 } from "lucide-react";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { CustomerListRow, CustomerSortKey } from "@/lib/data/customers";
 import { SEGMENT_OPTIONS } from "@/lib/filters";
 import { formatDateId, formatRupiahCompact } from "@/lib/format";
@@ -39,6 +40,14 @@ const COLUMNS: { key: CustomerSortKey; label: string }[] = [
 
 const TIER_VALUES = SEGMENT_OPTIONS[1].values;
 const SEGMENT_VALUES = SEGMENT_OPTIONS[0].values;
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+  }
+  return (name.slice(0, 2) || "?").toUpperCase();
+}
 
 function segmentTone(segment: string): StatusTone {
   if (segment === "Champions") return "healthy";
@@ -202,19 +211,18 @@ export function CustomerTable({
       </p>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-control border border-border bg-surface-muted/40 px-4 py-10 text-center">
-          <p className="text-sm font-medium text-ink">
-            Tidak ada pelanggan yang cocok dengan pencarian atau filter ini.
-          </p>
-          <p className="text-xs text-ink-muted">
-            Coba kata kunci lain atau hapus filter tier dan segmen.
-          </p>
+        <div className="flex flex-col items-center gap-3">
+          <EmptyState
+            title="Tidak ada pelanggan yang cocok"
+            hint="Coba kata kunci lain atau reset filter tier dan segmen di atas."
+            className="w-full"
+          />
           <button
             type="button"
             onClick={() =>
               navigate({ q: null, tier: null, segment: null, page: "1" })
             }
-            className="rounded-control border border-border px-3 py-1.5 text-xs font-semibold text-brand-accent transition-colors hover:border-brand-accent"
+            className="rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
           >
             Reset filter
           </button>
@@ -222,14 +230,14 @@ export function CustomerTable({
       ) : (
         <div className="overflow-x-auto">
           <table
-            className="w-full text-left text-xs"
+            className="w-full text-left text-[13px]"
             role="grid"
             aria-label="Daftar pelanggan"
           >
             <thead>
-              <tr className="border-b border-border text-ink-muted">
+              <tr className="h-11 border-b border-border text-xs font-semibold uppercase tracking-wider text-ink-3">
                 {COLUMNS.map((column) => (
-                  <th key={column.key} className="whitespace-nowrap py-2.5 pr-3 font-semibold">
+                  <th key={column.key} className="whitespace-nowrap py-2 pr-3">
                     <button
                       type="button"
                       onClick={() =>
@@ -239,7 +247,7 @@ export function CustomerTable({
                           page: "1",
                         })
                       }
-                      className="inline-flex items-center gap-1 hover:text-ink"
+                      className="inline-flex items-center gap-1 uppercase hover:text-ink"
                     >
                       {column.label}
                       <SortIcon
@@ -252,7 +260,7 @@ export function CustomerTable({
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr
                   key={row.customer_id}
@@ -266,26 +274,34 @@ export function CustomerTable({
                       navigate({ customer: row.customer_id });
                     }
                   }}
-                  className="cursor-pointer border-b border-border/60 text-ink transition-colors hover:bg-surface-muted"
+                  className="h-11 cursor-pointer text-ink transition-colors hover:bg-surface-muted"
                 >
-                  <td className="whitespace-nowrap py-2.5 pr-3 font-medium">
-                    {row.customer_name}
+                  <td className="whitespace-nowrap py-2 pr-3 font-medium">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-active text-[11px] font-semibold text-ink-2"
+                      >
+                        {getInitials(row.customer_name)}
+                      </span>
+                      <span>{row.customer_name}</span>
+                    </div>
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">{row.city}</td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">
+                  <td className="whitespace-nowrap py-2 pr-3 text-xs text-ink-2">{row.city}</td>
+                  <td className="whitespace-nowrap py-2 pr-3 text-xs text-ink-2">
                     {row.branch_name}
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">{row.tier}</td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">
+                  <td className="whitespace-nowrap py-2 pr-3 text-xs">{row.tier}</td>
+                  <td className="whitespace-nowrap py-2 pr-3">
                     <StatusBadge
                       status={segmentTone(row.rfm_segment)}
                       label={row.rfm_segment}
                     />
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3 tabular-nums">
+                  <td className="whitespace-nowrap py-2 pr-3 text-xs font-semibold tabular-nums">
                     {formatRupiahCompact(row.revenue_12m)}
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3 tabular-nums">
+                  <td className="whitespace-nowrap py-2 pr-3 text-xs tabular-nums text-ink-2">
                     {row.last_order_at
                       ? formatDateId(row.last_order_at)
                       : "Belum ada order"}

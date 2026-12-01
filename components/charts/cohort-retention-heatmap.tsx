@@ -1,4 +1,6 @@
+import { Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { CohortRetentionRow } from "@/lib/data/charts";
 import { formatPercent } from "@/lib/format";
 
@@ -42,14 +44,23 @@ export function CohortRetentionHeatmap({ data }: CohortRetentionHeatmapProps) {
 
   if (cohorts.length === 0) {
     return (
-      <Card className="flex h-full flex-col justify-between">
+      <Card className="flex h-full flex-col justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-ink-muted">Retensi Cohort</p>
-          <h2 className="mt-1 text-base font-semibold text-ink">{title}</h2>
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-accent-soft text-brand-accent"
+            >
+              <Users className="h-3.5 w-3.5" />
+            </span>
+            <p className="text-xs font-medium text-ink-muted">Retensi Cohort</p>
+          </div>
+          <h2 className="mt-1.5 text-sm font-semibold text-ink">{title}</h2>
         </div>
-        <p className="py-12 text-center text-sm text-ink-muted">
-          Data cohort akuisisi belum tersedia.
-        </p>
+        <EmptyState
+          title="Data cohort akuisisi belum tersedia"
+          hint="Reset filter wilayah atau segmen untuk melihat retensi cohort bulanan."
+        />
       </Card>
     );
   }
@@ -58,10 +69,18 @@ export function CohortRetentionHeatmap({ data }: CohortRetentionHeatmapProps) {
     <Card className="flex h-full flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-medium text-ink-muted">
-            Retensi Cohort (6 Bulan Terakhir)
-          </p>
-          <h2 className="mt-1 text-base font-semibold text-ink">{title}</h2>
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-accent-soft text-brand-accent"
+            >
+              <Users className="h-3.5 w-3.5" />
+            </span>
+            <p className="text-xs font-medium text-ink-muted">
+              Retensi Cohort (6 Bulan Terakhir)
+            </p>
+          </div>
+          <h2 className="mt-1.5 text-sm font-semibold text-ink">{title}</h2>
         </div>
         <span className="shrink-0 rounded-control border border-border bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
           B1: {formatPercent(avgB1)}
@@ -101,28 +120,27 @@ export function CohortRetentionHeatmap({ data }: CohortRetentionHeatmapProps) {
                       return (
                         <td
                           key={off}
-                          className="h-8 rounded-control bg-surface-muted/40 text-center text-[11px] text-ink-muted"
+                          className="h-8 rounded-[8px] bg-surface-muted/40 text-center text-[11px] text-ink-3"
                         >
                           &ndash;
                         </td>
                       );
                     }
                     const pct = Math.min(100, Math.max(0, cell.retention_rate));
-                    const intensityPct = Math.round(10 + (pct / 100) * 82);
-                    const isDark = pct >= 55;
+                    const intensityPct = Math.round(8 + (pct / 100) * 82);
+                    const bg =
+                      pct === 0
+                        ? "var(--surface-muted)"
+                        : `color-mix(in srgb, var(--ink) ${intensityPct}%, var(--surface))`;
+                    const isLightBg = intensityPct >= 55;
 
                     return (
                       <td
                         key={off}
                         title={`${formatCohortLabel(cohortMonth)} bulan ke-${off}: ${cell.retained_customers}/${cell.cohort_size} (${formatPercent(cell.retention_rate)})`}
-                        style={{
-                          backgroundColor:
-                            pct === 0
-                              ? "var(--surface-muted)"
-                              : `color-mix(in srgb, var(--status-healthy) ${intensityPct}%, var(--surface))`,
-                        }}
-                        className={`h-8 rounded-control border border-border/60 text-center text-[11px] font-semibold tabular-nums ${
-                          isDark ? "text-surface" : "text-ink"
+                        style={{ backgroundColor: bg }}
+                        className={`h-8 rounded-[8px] border border-border/50 text-center text-[11px] font-semibold tabular-nums ${
+                          isLightBg ? "text-canvas" : "text-ink"
                         }`}
                       >
                         {Math.round(pct)}%
